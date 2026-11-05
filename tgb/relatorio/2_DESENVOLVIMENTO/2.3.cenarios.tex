@@ -1,0 +1,31 @@
+\section{Descrição dos Cenários}
+Foram definidos cinco cenários com o objetivo de comparar a configuração de referência com alterações na capacidade de atendimento e na composição dos pedidos. As distribuições dos tempos de chegada e serviço permanecem iguais entre os cenários. Somente o número de funcionários do balcão, o número de caixas ou a probabilidade de tostagem é alterado.
+
+\subsection{Cenário 1: situação atual}
+O primeiro cenário representa a configuração de referência do atendimento durante o período de pico. O sistema possui dois funcionários atuando em paralelo na fila única do balcão, uma tostadeira e um caixa.
+
+A proporção de pedidos tostados é de 55\%, enquanto os 45\% restantes seguem diretamente da montagem para o pagamento. Esse cenário serve como base de comparação para os demais e é utilizado para responder à primeira pergunta do estudo: verificar se o tempo médio de espera no balcão permanece abaixo de cinco minutos.
+
+\subsection{Cenário 2: aumento da capacidade do balcão}
+O segundo cenário mantém as mesmas distribuições, a mesma proporção de pedidos tostados, uma tostadeira e um caixa. A única alteração é a inclusão de um terceiro funcionário no balcão durante o horário de pico.
+
+Os três funcionários compartilham a mesma fila, atendendo em paralelo. O objetivo é avaliar se a capacidade adicional reduz o tempo médio de espera no balcão em pelo menos 40\% em relação ao cenário atual.
+
+Além do efeito direto sobre a fila do balcão, esse cenário permite observar se o aumento da velocidade da primeira etapa transfere a espera para recursos posteriores, especialmente para o caixa.
+
+\subsection{Cenário 3: aumento da proporção de pedidos tostados}
+O terceiro cenário mantém a estrutura de atendimento do cenário atual, com dois funcionários no balcão, uma tostadeira e um caixa. A proporção de pedidos tostados é elevada de 55\% para 75\%, enquanto a proporção de pedidos que seguem diretamente ao caixa é reduzida para 25\%.
+
+O objetivo é avaliar se a maior utilização da etapa de tostagem aumenta o tempo médio de permanência dos clientes no sistema em mais de 20\%. Também são observados a utilização da tostadeira, o tempo de espera em sua fila e a possibilidade de surgimento de um novo gargalo.
+
+Como a tostagem ocorre depois da liberação do funcionário do balcão e o modelo não representa bloqueios entre as etapas, espera-se que essa alteração afete principalmente a tostadeira e o tempo total no sistema, sem modificar diretamente a capacidade da montagem.
+
+\subsection{Cenário 4: adição de um segundo caixa}
+O quarto cenário mantém dois funcionários no balcão e uma tostadeira, mas acrescenta um segundo caixa atendendo em paralelo na mesma fila única do caixa. A proporção de pedidos tostados permanece em 55\%.
+
+O objetivo é verificar se um segundo caixa reduz o tempo médio de permanência do cliente no sistema em relação ao cenário 1. No cenário 1, o caixa é o segundo recurso com maior utilização; esse cenário testa se aumentar sua capacidade representa um ganho mensurável para o cliente.
+
+\subsection{Cenário 5: configuração combinada — três no balcão e dois caixas}
+O quinto cenário combina as alterações dos cenários 2 e 4: três funcionários no balcão e dois caixas em paralelo, com uma tostadeira e proporção de 55\% de pedidos tostados.
+
+No cenário 2, a adição de um terceiro funcionário no balcão acelerou o fluxo de saída do balcão e elevou a espera no caixa de 13,9 para 25,7 segundos. O objetivo deste cenário é avaliar se a adição simultânea de um segundo caixa elimina esse gargalo secundário, entregando o menor tempo total no sistema entre todos os cenários comparados.

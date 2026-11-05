@@ -1,0 +1,12 @@
+{
+  "ferramenta": "SimPy",
+  "unidade_tempo": "hora útil",
+  "dias_por_rodada": 150,
+  "aquecimento_dias": 30,
+  "replicacoes": 10,
+  "capacidade_n1_calibrada": 24,
+  "capacidade_n2_calibrada": 90,
+  "alvo_fila_n1_h": 0.276,
+  "alvo_fila_n2_h": 6.3,
+  "prob_escalonamento": 0.2533
+}

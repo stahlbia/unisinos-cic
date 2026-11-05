@@ -1,0 +1,144 @@
+{
+  "fonte": "UCI Incident management process enriched event log (Amaral, Fantinato e Peres, 2018)",
+  "janela": {
+    "inicio": "2016-04-04",
+    "fim": "2016-05-31",
+    "dias_uteis": 38,
+    "feriados": [
+      "2016-03-25",
+      "2016-04-21",
+      "2016-04-22",
+      "2016-05-26",
+      "2016-05-27"
+    ]
+  },
+  "relogio": {
+    "unidade": "hora útil",
+    "abertura_h": 8,
+    "horas_por_dia": 10
+  },
+  "chegadas": {
+    "modelo": "Poisson não homogêneo por dia da semana e hora, mais lote Poisson às 8h",
+    "arquivo_taxas": "taxas_chegada.csv",
+    "taxa_por_hora": {
+      "seg": [
+        29.333,
+        31.222,
+        24.778,
+        22.333,
+        13.444,
+        17.0,
+        16.333,
+        18.667,
+        16.222,
+        7.889
+      ],
+      "ter": [
+        16.889,
+        22.333,
+        19.0,
+        14.0,
+        10.444,
+        11.556,
+        15.889,
+        15.111,
+        14.667,
+        7.667
+      ],
+      "qua": [
+        22.25,
+        22.125,
+        20.5,
+        16.625,
+        10.875,
+        12.625,
+        16.5,
+        13.25,
+        13.875,
+        6.875
+      ],
+      "qui": [
+        18.5,
+        20.667,
+        20.0,
+        17.5,
+        10.167,
+        14.5,
+        16.167,
+        15.0,
+        13.5,
+        7.167
+      ],
+      "sex": [
+        21.5,
+        20.5,
+        19.167,
+        20.333,
+        12.833,
+        11.167,
+        17.5,
+        16.5,
+        15.5,
+        8.5
+      ]
+    },
+    "lote_8h_media": {
+      "seg": 97.67,
+      "ter": 26.11,
+      "qua": 31.12,
+      "qui": 31.67,
+      "sex": 27.0
+    }
+  },
+  "escalonamento": {
+    "probabilidade": 0.2533
+  },
+  "atendimento": {
+    "tipo": "empírica contínua (interpolação de quantis)",
+    "arquivo": "tempos_atendimento.csv",
+    "corte_quantil": 0.99,
+    "medias_h": {
+      "n1_resolvido_h": 0.7399,
+      "n1_escalonado_h": 0.9764,
+      "n2_atendimento_h": 16.9353
+    }
+  },
+  "capacidade": {
+    "nivel1_analistas": 46,
+    "nivel2_atendimentos_simultaneos_minimo": 90,
+    "nivel2_calibrar_com": "fila_n2_alvo_calibracao"
+  },
+  "validacao": {
+    "fila_n1": {
+      "média_h": 0.276,
+      "mediana_h": 0.0,
+      "n": 2736
+    },
+    "fila_n2_alvo_calibracao": {
+      "média_h": 6.3,
+      "mediana_h": 0.0,
+      "n": 949
+    },
+    "tempo_liquido_resolvido_n1": {
+      "média_h": 1.041,
+      "mediana_h": 0.117,
+      "n": 5945
+    },
+    "tempo_liquido_escalonado": {
+      "média_h": 22.784,
+      "mediana_h": 4.167,
+      "n": 2017
+    },
+    "incidentes_por_dia_util": {
+      "média": 209.5,
+      "desvio": 56.7
+    },
+    "escalonados_por_dia_util": 53.1,
+    "sla_cumprido_resolvido_n1": 0.969,
+    "sla_cumprido_escalonado": 0.694
+  },
+  "amostra": {
+    "incidentes": 7962,
+    "reabertos_excluidos": 59
+  }
+}

@@ -1,0 +1,71 @@
+\subsection{Dados de Entrada e Distribuições de Probabilidade} 
+Os dados de entrada foram registrados na planilha que acompanha o projeto. Conforme documentado na aba de fontes da planilha, foram utilizados dados sintéticos, gerados por amostragem de Monte Carlo com a biblioteca NumPy e semente aleatória fixa igual a 42. O uso de uma semente fixa permite reproduzir os dados utilizados no desenvolvimento. 
+
+A planilha contém 30 registros sintéticos para cada atividade de atendimento. Para as chegadas, foram gerados 30 horários, dos quais foram obtidos 29 intervalos entre chegadas. A decisão de rota foi baseada em uma contagem de 150 pedidos, sendo 82 tostados e 68 não tostados, correspondendo a uma proporção aproximada de 54,7\%, arredondada para 55\% no modelo. 
+
+Os parâmetros utilizados para gerar os dados foram definidos pelas autoras a partir de sua experiência como usuárias frequentes do estabelecimento e da observação do funcionamento geral do processo no horário de pico. Os valores foram documentados de forma explícita para possibilitar sua substituição futura por dados coletados diretamente no local. 
+
+As chegadas foram modeladas como um processo de Poisson. Consequentemente, os intervalos entre chegadas seguem uma distribuição exponencial, com média de 90 segundos, equivalente a uma taxa esperada de aproximadamente 40 clientes por hora. 
+
+Os tempos de montagem, tostagem e pagamento foram representados por distribuições triangulares. Essa distribuição foi adotada por permitir a representação de processos limitados por um valor mínimo e um valor máximo, além de incorporar um valor mais provável. Ela é apropriada quando existem estimativas operacionais, mas ainda não há uma base extensa de observações reais \cite{law2015}. 
+
+A Tabela~\ref{tab:entradas} apresenta os parâmetros efetivamente utilizados nos arquivos do JaamSim. 
+
+\begin{table}[H] 
+    \centering 
+    \caption{Distribuições e parâmetros de entrada do modelo.} 
+    \label{tab:entradas} 
+    \small 
+    \begin{tabularx}{\textwidth}{X X X c} 
+        \toprule \textbf{Atividade} & 
+        \textbf{Distribuição} & 
+        \textbf{Parâmetros} & 
+        \textbf{Unidade} \\ 
+        \midrule 
+        Intervalo entre chegadas & 
+        Exponencial & 
+        Média = 90 & 
+        segundos \\ 
+        
+        Montagem no balcão & 
+        Triangular & 
+        Mínimo = 60; moda = 105; máximo = 200 & 
+        segundos \\ 
+        
+        Tostagem & 
+        Triangular & 
+        Mínimo = 20; moda = 30; máximo = 45 & 
+        segundos \\ 
+        
+        Pagamento no caixa & 
+        Triangular & 
+        Mínimo = 18; moda = 38; máximo = 95 & 
+        segundos \\ 
+        
+        Necessidade de tostagem & 
+        Discreta & 
+        $P(\text{tostar}) = 0{,}55$; $P(\text{direto}) = 0{,}45$ & 
+        -- \\ 
+        \bottomrule 
+    \end{tabularx} 
+\end{table} 
+
+O modelo utiliza uma única distribuição para a montagem no balcão, aplicada tanto aos pedidos tostados quanto aos não tostados. Quando o pedido necessita de aquecimento, o tempo da tostagem é acrescentado em uma etapa separada, depois que o funcionário do balcão já foi liberado. 
+
+A planilha também apresenta estimativas agregadas para pedidos tostados. Esses valores não foram utilizados diretamente na versão final do modelo, pois sua utilização em conjunto com a etapa separada da tostadeira provocaria a duplicação do tempo de aquecimento. 
+
+\subsection{Hipóteses Adotadas} 
+Para manter a complexidade do modelo compatível com o escopo do trabalho, foram adotadas as seguintes hipóteses: 
+
+\begin{enumerate}[leftmargin=*] 
+    \item Os clientes são atendidos por ordem de chegada, sem prioridade entre eles. 
+    \item Não são consideradas desistências. Assim, nenhum cliente abandona a fila após entrar no sistema e nenhum cliente decide não entrar em função do tamanho da fila. 
+    \item Os recursos permanecem disponíveis durante toda a janela analisada, exceto nos períodos em que estão ocupados processando uma entidade. 
+    \item No cenário atual, existem dois funcionários atuando em paralelo no balcão, uma tostadeira e um caixa. A tostadeira e o caixa possuem capacidade unitária. 
+    \item Depois que o funcionário encaminha o pedido à tostadeira, ele é liberado para iniciar a montagem de outro pedido. O tempo do funcionário não permanece ocupado durante o ciclo do equipamento. 
+    \item Ao final da tostagem, o lanche é considerado embalado e segue diretamente para a fila do caixa. Não existe uma nova etapa de montagem ou finalização depois da tostagem. 
+    \item Não são considerados bloqueios entre as etapas. Portanto, a indisponibilidade da tostadeira ou do caixa não impede que o balcão finalize um atendimento e receba outro cliente. 
+    \item O modelo não diferencia explicitamente pedidos pelo número de lanches, quantidade de ingredientes ou forma de pagamento. As variações dessas características são absorvidas pelas distribuições dos tempos de serviço. 
+    \item Não são representadas panes, falta de ingredientes, erros no pedido, pagamentos recusados, retrabalho, pausas dos funcionários ou outras situações excepcionais. 
+    \item O sistema inicia vazio e ocioso no instante zero. A simulação cobre um horizonte de 2,5 horas (\texttt{RunDuration}), com chegadas ativas durante todo esse período. O gerador está configurado com \texttt{MaxNumber~=~999}, valor que na prática nunca é atingido, de modo que as chegadas seguem a distribuição exponencial até o encerramento da simulação. 
+\end{enumerate}

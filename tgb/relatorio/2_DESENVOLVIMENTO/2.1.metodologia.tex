@@ -1,0 +1,45 @@
+\section{Metodologia de Modelagem} 
+
+\subsection{Modelo conceitual} 
+O sistema foi representado por meio de um modelo de simulação de eventos discretos, implementado no software JaamSim \cite{jaamsim}. A entidade que circula pelo modelo é o cliente. Cada entidade é criada no momento de sua chegada ao estabelecimento e deixa o sistema após a conclusão do pagamento. 
+
+No cenário de referência, os recursos do modelo são dois funcionários atuando em paralelo na montagem dos pedidos no balcão, uma tostadeira com capacidade para processar um pedido por vez e um caixa operado por um funcionário. Nos cenários subsequentes, são testadas variações de capacidade: adição de um terceiro funcionário ao balcão, aumento da proporção de pedidos tostados, inclusão de um segundo caixa e combinação de balcão ampliado com dois caixas. 
+
+Foram consideradas três filas: a fila do balcão, a fila da tostadeira e a fila do caixa. Todas seguem a disciplina FIFO, do inglês \textit{First In, First Out}, segundo a qual o primeiro cliente a entrar em uma fila é também o primeiro a ser atendido, sem prioridades entre as entidades. 
+
+Os principais eventos discretos do sistema são: 
+
+\begin{itemize}[leftmargin=*] 
+    \item chegada de um cliente; 
+    \item entrada e saída da fila do balcão; 
+    \item início e término da montagem do pedido; 
+    \item decisão sobre a necessidade de tostagem; 
+    \item entrada e saída da fila da tostadeira; 
+    \item início e término da tostagem; 
+    \item entrada e saída da fila do caixa; 
+    \item início e término do pagamento; 
+    \item saída do cliente do sistema. 
+\end{itemize} 
+
+O fluxo inicia com a geração do cliente, que entra em uma fila única para o balcão. Quando um dos funcionários está disponível, o cliente inicia a etapa de montagem. Ao término dessa etapa, o funcionário é imediatamente liberado para atender outro cliente. 
+
+Em seguida, ocorre uma decisão probabilística de rota. Os pedidos que necessitam de tostagem são encaminhados à fila da tostadeira. O funcionário do balcão realiza o encaminhamento do pedido, mas permanece livre enquanto o equipamento executa o ciclo de tostagem. Após essa etapa, o modelo considera que o lanche está embalado e pronto para seguir à fila do caixa. Os pedidos que não necessitam de tostagem seguem diretamente da montagem para a fila do caixa. 
+
+Depois de realizar o pagamento, o cliente passa pelo objeto responsável pelo registro do tempo total no sistema e, posteriormente, deixa a simulação. 
+
+A Figura~\ref{fig:acd} apresenta o modelo conceitual adotado. 
+
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=0.95
+    \textwidth]{FIGURAS/ACD_Subway.png} 
+    \caption{Modelo conceitual do atendimento do Subway da Unisinos.} 
+    \label{fig:acd} 
+\end{figure} 
+
+\subsection{Classificação do sistema} 
+O sistema é classificado como dinâmico, pois seu estado se modifica ao longo do tempo à medida que clientes chegam, entram em filas, utilizam recursos e deixam o estabelecimento. Também é estocástico, uma vez que os intervalos entre chegadas, os tempos de atendimento e a decisão de tostagem são representados por variáveis aleatórias. 
+
+Trata-se de um sistema discreto, porque as alterações de estado ocorrem em instantes específicos associados a eventos, como uma chegada ou o término de um atendimento. O sistema também é aberto, pois as entidades são provenientes de uma fonte externa e deixam o modelo após a conclusão do serviço. 
+
+A simulação possui caráter terminal, visto que representa uma janela de pico com duração definida de 90 minutos. O modelo inicia com o sistema vazio e todos os recursos disponíveis, e sua execução termina imediatamente quando o horizonte de simulação é atingido.

@@ -1,0 +1,25 @@
+Divisão de responsabilidades — Grupo de 4 pessoas
+Pessoa 1 — Modelo-base e integração dos cenários
+Responsabilidade: evolução da estrutura existente no JaamSim
+Reaproveitar tga_subway_cenario1.cfg como base para o GB.
+Atualizar a execução para 30 replicações e corrigir o encerramento com clientes ainda no sistema.
+Implementar as configurações com 2 ou 3 funcionários no balcão e com 1 ou 2 caixas.
+Integrar e testar as alterações desenvolvidas pelos demais integrantes.
+Pessoa 2 — Decisões, atributos e distribuições
+Responsabilidade: comportamento dos clientes e dos pedidos
+Implementar o atributo TipoPedido, diferenciando pedidos simples, tradicionais e complexos.
+Adaptar o tempo de montagem conforme o tipo de pedido.
+Implementar a decisão condicional de desistência conforme o tamanho da FilaBalcao.
+Registrar a quantidade de clientes que desistem e documentar as probabilidades utilizadas.
+Pessoa 3 — Lotes, duplicações e animação
+Responsabilidade: processamento de pedidos múltiplos e visualização
+Implementar o atributo QuantidadeLanches, permitindo pedidos com mais de um sanduíche.
+Desenvolver a duplicação das entidades de produção e sua reunião antes do pagamento, respeitando a capacidade dos recursos.
+Atualizar o diagrama conceitual com os novos fluxos.
+Implementar a animação com título do cenário, relógio, três indicadores com unidades e gráfico de estado em tempo real.
+Pessoa 4 — Indicadores, experimentação e análise estatística
+Responsabilidade: medição e comparação dos resultados
+Configurar os indicadores de lead time, desistências, vazão e tamanho da fila.
+Preparar a extração dos resultados das 30 replicações por cenário.
+Calcular médias, ICs de 95% e comparações quantitativas entre cenários.
+Produzir os dois gráficos obrigatórios: evolução da fila em degraus e comparação do lead time com barras de erro.

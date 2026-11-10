@@ -1,5 +1,5 @@
 \section{Descrição dos Cenários}
-Foram definidos cinco cenários com o objetivo de comparar a configuração de referência com alterações na capacidade de atendimento e na composição dos pedidos. As distribuições dos tempos de chegada e serviço permanecem iguais entre os cenários. Somente o número de funcionários do balcão, o número de caixas ou a probabilidade de tostagem é alterado.
+Foram definidos cinco cenários com o objetivo de comparar a configuração de referência com alterações na capacidade de atendimento e na composição dos pedidos. As distribuições dos tempos de chegada e serviço permanecem iguais entre os cenários. Somente o número de funcionários do balcão, o número de caixas ou a probabilidade de tostagem é alterado. Os cinco cenários compartilham as probabilidades de tipo de pedido de 40\%, 45\% e 15\%, as três distribuições de montagem e a mesma regra de desistência. Também utilizam a janela de chegadas de 90 minutos e o horizonte total de 2,5 horas.
 
 \subsection{Cenário 1: situação atual}
 O primeiro cenário representa a configuração de referência do atendimento durante o período de pico. O sistema possui dois funcionários atuando em paralelo na fila única do balcão, uma tostadeira e um caixa.
@@ -28,4 +28,30 @@ O objetivo é verificar se um segundo caixa reduz o tempo médio de permanência
 \subsection{Cenário 5: configuração combinada — três no balcão e dois caixas}
 O quinto cenário combina as alterações dos cenários 2 e 4: três funcionários no balcão e dois caixas em paralelo, com uma tostadeira e proporção de 55\% de pedidos tostados.
 
-No cenário 2, a adição de um terceiro funcionário no balcão acelerou o fluxo de saída do balcão e elevou a espera no caixa de 13,9 para 25,7 segundos. O objetivo deste cenário é avaliar se a adição simultânea de um segundo caixa elimina esse gargalo secundário, entregando o menor tempo total no sistema entre todos os cenários comparados.
+O objetivo deste cenário é avaliar se a adição simultânea de um segundo caixa reduz a espera na etapa de pagamento em relação ao cenário 2, preservando o desempenho do balcão. A comparação considera o tempo médio de permanência dos clientes atendidos e a incerteza das estimativas, sem pressupor fila sempre nula ou superioridade econômica da configuração.
+
+\subsection{Implementação dos cenários no JaamSim}
+Os cinco cenários foram implementados como arquivos separados, derivados do mesmo arquivo-base, para que cada configuração possa ser aberta, executada e gravada em vídeo de forma independente. A Tabela~\ref{tab:implementacao-cenarios} apresenta as diferenças entre os arquivos.
+
+\begin{table}[H]
+    \centering
+    \caption{Diferenças de configuração entre os arquivos dos cenários.}
+    \label{tab:implementacao-cenarios}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{c c c c >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Cenário} & \textbf{Balcão} & \textbf{Caixas} & \textbf{Tostagem} & \textbf{Alteração em relação ao cenário 1} \\
+        \midrule
+        C1 & 2 & 1 & 55\% & Configuração de referência: \texttt{Balcao1}, \texttt{Balcao2} e \texttt{Caixa}. \\
+        C2 & 3 & 1 & 55\% & Inclusão de \texttt{Balcao3}, com a mesma \texttt{FilaBalcao}. \\
+        C3 & 2 & 1 & 75\% & \texttt{RotaDist} com \texttt{ProbabilityList} igual a 0,75 e 0,25. \\
+        C4 & 2 & 2 & 55\% & \texttt{Caixa} substituído por \texttt{Caixa1} e \texttt{Caixa2}, com a mesma \texttt{FilaCaixa}. \\
+        C5 & 3 & 2 & 55\% & Combinação das alterações de C2 e C4. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Os servidores acrescentados replicam as entradas dos servidores originais: utilizam a mesma fila de espera (\texttt{WaitQueue}), o mesmo tempo de serviço e o mesmo componente seguinte. Dessa forma, os funcionários adicionais compartilham uma fila única e atendem em paralelo, sem criar filas independentes por servidor. Nos cenários com dois caixas, ambos encaminham o cliente para \texttt{EstatSistema}, preservando o registro único do tempo de permanência.
+
+Além dos objetos, cada arquivo teve ajustadas as expressões que dependem da quantidade de servidores: a utilização média do balcão e do caixa, calculada como a média das utilizações individuais; a contagem de clientes processados no caixa; a medida de clientes ainda no sistema, que soma as três filas e os clientes em atendimento em todos os servidores daquela configuração; a atribuição de estados aos servidores; a descrição da simulação; e o título exibido na animação. Esse ajuste evita, por exemplo, que a utilização do cenário 5 seja calculada considerando somente dois dos três balcões.

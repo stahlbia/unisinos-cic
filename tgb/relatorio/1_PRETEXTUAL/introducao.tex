@@ -5,7 +5,7 @@ O fluxo de atendimento é composto por duas etapas principais executadas em sequ
 
 Durante o horário de pico do início da noite, considerado neste trabalho como o intervalo entre 18h e 19h30, o aumento no número de clientes pode provocar a formação de filas e elevar o tempo de espera. A escolha desse sistema se justifica por se tratar de um processo real, de observação acessível e que apresenta os elementos necessários para um estudo de simulação de eventos discretos: entidades, recursos, filas, eventos, processos em sequência e uma decisão de rota.
 
-O objetivo do estudo é representar o funcionamento do atendimento do Subway durante o período de pico e avaliar o impacto de diferentes condições operacionais sobre o desempenho do sistema. Os principais indicadores analisados são o tempo médio de espera na fila, representado por $W_q$; o comprimento médio da fila, representado por $L_q$; a utilização dos recursos, representada por $\rho$; o tempo médio de permanência do cliente no sistema, representado por $W$; e a quantidade de clientes atendidos.
+O objetivo do estudo é representar o funcionamento do atendimento do Subway durante o período de pico e avaliar o impacto de diferentes condições operacionais sobre o desempenho do sistema. Os principais indicadores analisados são o tempo médio de espera na fila, representado por $W_q$; o comprimento médio da fila, representado por $L_q$; a utilização dos recursos, representada por $\rho$; o tempo médio de permanência do cliente no sistema, representado por $W$; a quantidade de clientes atendidos; e a quantidade de clientes que desistem antes de ingressar na fila do balcão. O tempo de permanência considera somente clientes que concluíram o atendimento, incluindo todas as esperas e etapas de serviço.
 
 A partir desses indicadores, foram definidas cinco perguntas mensuráveis:
 
@@ -14,7 +14,9 @@ A partir desses indicadores, foram definidas cinco perguntas mensuráveis:
     \item \textbf{Capacidade ampliada no balcão:} com a inclusão de um terceiro funcionário no balcão durante o horário de pico, o tempo médio de espera nessa fila é reduzido em pelo menos 40\% em relação à situação atual?
     \item \textbf{Aumento dos pedidos tostados:} se a proporção de pedidos que passam pela tostagem aumentar de 55\% para 75\%, o tempo médio de permanência do cliente no sistema aumenta mais de 20\%?
     \item \textbf{Segundo caixa:} a adição de um segundo caixa, mantendo dois funcionários no balcão, reduz o tempo médio de permanência no sistema em relação à situação atual?
-    \item \textbf{Configuração combinada:} a combinação de três funcionários no balcão e dois caixas elimina o aumento de espera no caixa observado no cenário 2 sem perda de desempenho no balcão?
+    \item \textbf{Configuração combinada:} a combinação de três funcionários no balcão e dois caixas reduz a espera no caixa em relação ao cenário 2 sem perda de desempenho no balcão?
 \end{enumerate}
 
 As perguntas orientam a definição dos cenários, a seleção dos indicadores e a interpretação dos resultados. Dessa forma, o objetivo final do estudo não se limita à construção do modelo, mas consiste em produzir respostas quantitativas que possam auxiliar a avaliação da configuração atual e de possíveis alterações no atendimento.
+
+Em relação ao modelo desenvolvido no Grau A, esta etapa do Grau B incorpora a classificação dos pedidos por complexidade e uma decisão de desistência em função da fila observada na chegada. A configuração dos cinco cenários é preservada. Os resultados apresentados correspondem à integração do modelo-base com essas alterações, anterior à representação de pedidos com múltiplos sanduíches e à consolidação final da experimentação.

@@ -1,7 +1,7 @@
 \section{Metodologia de Modelagem} 
 
 \subsection{Modelo conceitual} 
-O sistema foi representado por meio de um modelo de simulação de eventos discretos, implementado no software JaamSim \cite{jaamsim}. A entidade que circula pelo modelo é o cliente. Cada entidade é criada no momento de sua chegada ao estabelecimento e deixa o sistema após a conclusão do pagamento. 
+O sistema foi representado por meio de um modelo de simulação de eventos discretos, implementado no software JaamSim \cite{jaamsim}. A entidade que circula pelo modelo é o cliente. Cada entidade é criada no momento de sua chegada ao estabelecimento e representa um cliente com um pedido. Nesta etapa, cada pedido contém um sanduíche. O cliente deixa o sistema após a conclusão do pagamento ou, quando a condição de desistência é satisfeita na chegada, por uma saída específica, sem iniciar o atendimento. 
 
 No cenário de referência, os recursos do modelo são dois funcionários atuando em paralelo na montagem dos pedidos no balcão, uma tostadeira com capacidade para processar um pedido por vez e um caixa operado por um funcionário. Nos cenários subsequentes, são testadas variações de capacidade: adição de um terceiro funcionário ao balcão, aumento da proporção de pedidos tostados, inclusão de um segundo caixa e combinação de balcão ampliado com dois caixas. 
 
@@ -10,7 +10,8 @@ Foram consideradas três filas: a fila do balcão, a fila da tostadeira e a fila
 Os principais eventos discretos do sistema são: 
 
 \begin{itemize}[leftmargin=*] 
-    \item chegada de um cliente; 
+    \item chegada de um cliente e atribuição do tipo de pedido;
+    \item verificação da fila do balcão e decisão de ingresso ou desistência; 
     \item entrada e saída da fila do balcão; 
     \item início e término da montagem do pedido; 
     \item decisão sobre a necessidade de tostagem; 
@@ -21,25 +22,62 @@ Os principais eventos discretos do sistema são:
     \item saída do cliente do sistema. 
 \end{itemize} 
 
-O fluxo inicia com a geração do cliente, que entra em uma fila única para o balcão. Quando um dos funcionários está disponível, o cliente inicia a etapa de montagem. Ao término dessa etapa, o funcionário é imediatamente liberado para atender outro cliente. 
+O fluxo inicia com a geração do cliente e o registro de seu instante de chegada. Nesse momento, o pedido é classificado como simples, tradicional ou complexo e recebe um tempo de montagem sorteado conforme essa classificação. Antes de entrar na fila única do balcão, o cliente verifica quantos clientes estão aguardando. Se encontrar de zero a cinco clientes, ingressa normalmente; se encontrar seis ou mais, desiste imediatamente e segue para uma saída própria. Quando um dos funcionários está disponível, o cliente inicia a etapa de montagem. Ao término dessa etapa, o funcionário é imediatamente liberado para atender outro cliente. 
 
 Em seguida, ocorre uma decisão probabilística de rota. Os pedidos que necessitam de tostagem são encaminhados à fila da tostadeira. O funcionário do balcão realiza o encaminhamento do pedido, mas permanece livre enquanto o equipamento executa o ciclo de tostagem. Após essa etapa, o modelo considera que o lanche está embalado e pronto para seguir à fila do caixa. Os pedidos que não necessitam de tostagem seguem diretamente da montagem para a fila do caixa. 
 
-Depois de realizar o pagamento, o cliente passa pelo objeto responsável pelo registro do tempo total no sistema e, posteriormente, deixa a simulação. 
+Depois de realizar o pagamento, o cliente passa pelo objeto responsável pelo registro do tempo total no sistema e, posteriormente, deixa a simulação. Os desistentes não passam pela montagem, pela tostadeira ou pelo caixa e não integram as amostras desse indicador. Nos cenários com dois caixas, ambos atendem em paralelo a partir da mesma fila. 
 
-A Figura~\ref{fig:acd} apresenta o modelo conceitual adotado. 
+A Figura~\ref{fig:acd} apresenta o fluxo de atendimento do modelo-base. A classificação do pedido e a saída por desistência, descritas nesta seção, antecedem o ingresso na fila do balcão. A atualização gráfica do diagrama, incluindo a futura representação de pedidos múltiplos, integra a etapa seguinte do trabalho. 
 
 \begin{figure}[H] 
     \centering 
     \includegraphics[width=0.95
     \textwidth]{FIGURAS/ACD_Subway.png} 
-    \caption{Modelo conceitual do atendimento do Subway da Unisinos.} 
+    \caption{Fluxo de atendimento do modelo-base do Subway da Unisinos, anterior à inclusão da desistência.} 
     \label{fig:acd} 
 \end{figure} 
 
 \subsection{Classificação do sistema} 
-O sistema é classificado como dinâmico, pois seu estado se modifica ao longo do tempo à medida que clientes chegam, entram em filas, utilizam recursos e deixam o estabelecimento. Também é estocástico, uma vez que os intervalos entre chegadas, os tempos de atendimento e a decisão de tostagem são representados por variáveis aleatórias. 
+O sistema é classificado como dinâmico, pois seu estado se modifica ao longo do tempo à medida que clientes chegam, entram em filas, utilizam recursos e deixam o estabelecimento. Também é estocástico, uma vez que os intervalos entre chegadas, os tempos de atendimento, o tipo de pedido e a decisão de tostagem são representados por variáveis aleatórias. 
 
-Trata-se de um sistema discreto, porque as alterações de estado ocorrem em instantes específicos associados a eventos, como uma chegada ou o término de um atendimento. O sistema também é aberto, pois as entidades são provenientes de uma fonte externa e deixam o modelo após a conclusão do serviço. 
+Trata-se de um sistema discreto, porque as alterações de estado ocorrem em instantes específicos associados a eventos, como uma chegada ou o término de um atendimento. O sistema também é aberto, pois as entidades são provenientes de uma fonte externa e deixam o modelo após a conclusão do serviço ou pela rota de desistência. 
 
-A simulação possui caráter terminal, visto que representa uma janela de pico com duração definida de 90 minutos. O modelo inicia com o sistema vazio e todos os recursos disponíveis, e sua execução termina imediatamente quando o horizonte de simulação é atingido.
+A simulação possui caráter terminal e distingue a janela de demanda do horizonte total de execução. Novos clientes são gerados nos primeiros 90 minutos, em instantes inferiores a 5.400 segundos. Após esse limite, as chegadas são interrompidas e o atendimento continua por mais 60 minutos, até completar 9.000 segundos, equivalentes a 2,5 horas. O modelo inicia vazio, com os recursos disponíveis, e uma primeira chegada ocorre no instante zero. O período adicional permite o esvaziamento do sistema, cuja ocorrência é verificada ao final de cada replicação.
+
+\subsection{Implementação do modelo-base no JaamSim}
+O ponto de partida do Grau B foi o arquivo \texttt{tga\_subway\_cenario1.cfg}, que representa a situação atual no Grau A. Sua estrutura foi preservada integralmente: a entidade \texttt{Cliente}, o gerador \texttt{ChegadaClientes}, as filas \texttt{FilaBalcao}, \texttt{FilaTostagem} e \texttt{FilaCaixa}, os servidores do balcão, a \texttt{Tostadeira} e o caixa, a decisão probabilística \texttt{RotaTostagem}, o coletor \texttt{EstatSistema} e a saída \texttt{Saida}. Também foram mantidos os nomes dos objetos, as sementes das distribuições do modelo-base, o título, o relógio e o posicionamento gráfico. Essa decisão permite comparar diretamente os arquivos das duas etapas e garante que cada mudança do Grau B corresponda a uma alteração identificável na configuração.
+
+Os novos elementos foram acrescentados sem remover objetos originais. A distribuição única de montagem do Grau A, \texttt{MontagemDist}, triangular com mínimo de 60~s, moda de 105~s e máximo de 200~s, permanece declarada apenas como referência histórica, pois os balcões passaram a utilizar o tempo armazenado no atributo \texttt{TempoMontagem}. A Tabela~\ref{tab:execucao-ga-gb} resume as alterações de execução em relação ao Grau A.
+
+\begin{table}[H]
+    \centering
+    \caption{Parâmetros de execução no Grau A e no Grau B.}
+    \label{tab:execucao-ga-gb}
+    \small
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Parâmetro} & \textbf{Grau A} & \textbf{Grau B} \\
+        \midrule
+        Cenários & 3 & 5 \\
+        Replicações por cenário & 10 & 30 \\
+        Duração da execução (\texttt{RunDuration}) & 1,5 h & 2,5 h (9.000 s) \\
+        Janela de chegadas & coincidente com a execução & $0 \leq t < 5.400$ s \\
+        Encerramento das chegadas & término da execução & série temporal com limiar imediato no gerador \\
+        Aquecimento (\texttt{InitializationDuration}) & 0 h & 0 h \\
+        Saídas por replicação & 9 indicadores & 27 indicadores, incluindo contagens para o balanço de entidades \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+O número de replicações foi elevado de 10 para 30 para atender ao mínimo exigido na experimentação e reduzir a semi-amplitude dos intervalos de confiança. As opções \texttt{PrintReplications} e \texttt{PrintConfidenceIntervals} foram mantidas ativas, de modo que o relatório \texttt{.rep} apresenta os valores de cada replicação e o arquivo \texttt{.dat} registra uma linha por replicação.
+
+No Grau A, a execução terminava ao final da própria janela de 90 minutos. Os clientes que ainda estavam nas filas ou em atendimento nesse instante não concluíam o serviço e, portanto, não eram incluídos no tempo médio de permanência. Como esses clientes são justamente os que chegaram mais tarde e, em geral, encontraram o sistema mais carregado, a medida tendia a subestimar o tempo de permanência. A correção separa a janela de demanda do horizonte de execução, conforme descrito na seção anterior. A implementação desse corte exigiu três tentativas:
+
+\begin{enumerate}[leftmargin=*]
+    \item A palavra-chave \texttt{EndTime} no gerador foi rejeitada pelo JaamSim com a mensagem \textit{Not a valid keyword}, pois não existe para o objeto \texttt{EntityGenerator}.
+    \item O limite \texttt{MaxNumber} restringe a quantidade de entidades geradas, e não o instante da última chegada. Como o número de chegadas em 90 minutos é aleatório, um valor fixo cortaria a demanda em instantes diferentes a cada replicação; com o valor de 999, as chegadas simplesmente permaneciam ativas até o fim da execução.
+    \item Um limiar baseado em expressão com \texttt{SimTime} depende da ocorrência de eventos para ser reavaliado. Nos testes, ele permaneceu aberto alguns segundos além de 5.400~s, e o gerador continuou ativo depois desse instante.
+\end{enumerate}
+
+A solução final utiliza uma série temporal, \texttt{JanelaChegadas}, com valor 1 a partir de 0~s e valor 0 a partir de 5.400~s, associada a um limiar \texttt{HorarioPico} do tipo \texttt{TimeSeriesThreshold}, aberto enquanto a série é maior que 0,5. Esse limiar foi incluído na lista \texttt{ImmediateThresholdList} do gerador. O fechamento fica, assim, agendado exatamente em 5.400~s, e o caráter imediato interrompe o intervalo entre chegadas que estiver em curso, impedindo que uma chegada já programada seja criada depois do limite. A primeira chegada permanece no instante zero, como no modelo-base. O parâmetro \texttt{MaxNumber} foi mantido com o valor original, mas deixou de controlar o encerramento.

@@ -1,41 +1,43 @@
 \section{Dados e Análise dos Resultados}
 
 \subsection{Configuração dos experimentos}
-Os resultados desta seção correspondem à versão integrada do modelo-base com os atributos de pedido, os tempos de montagem condicionados ao tipo e a decisão de desistência. Substituem os resultados da versão anterior, pois essas alterações modificam a carga de trabalho, as filas e a quantidade de clientes atendidos. Trata-se de uma referência para a etapa atual; a experimentação deverá ser repetida após a integração dos pedidos múltiplos, antes da consolidação final da análise.
+Os resultados desta seção correspondem ao modelo final, que integra ao modelo-base os atributos de pedido, os tempos de montagem condicionados ao tipo, a decisão de desistência e a representação de pedidos com múltiplos sanduíches, com duplicação e reunião das entidades de produção. Substituem os resultados das versões intermediárias, pois essas alterações modificam a carga de trabalho, as filas e a quantidade de clientes atendidos.
 
 Os cinco cenários foram executados no JaamSim, versão 2026-08, com 30 replicações por cenário, totalizando 150 replicações. Cada execução utiliza 9.000 segundos, sem aquecimento, com chegadas somente em instantes inferiores a 5.400 segundos. Os 3.600 segundos finais permitem que os clientes admitidos concluam o atendimento.
 
-Foram utilizados fluxos aleatórios distintos para chegadas, tipo de pedido e tempos de serviço, mantendo os mesmos identificadores de fluxo entre cenários e um subfluxo por replicação. A auditoria confirmou o pareamento dos instantes de chegada, tipos e tempos de montagem sorteados. A sequência de consumo dos sorteios de tostagem e pagamento depende da ordem dos atendimentos; portanto, não se pressupõe que cada cliente receba o mesmo sorteio dessas etapas em todos os cenários.
+Foram utilizados fluxos aleatórios distintos para chegadas, tipo de pedido, quantidade de lanches e tempos de serviço, mantendo os mesmos identificadores de fluxo entre cenários e um subfluxo por replicação. A auditoria confirmou o pareamento dos instantes de chegada, tipos, quantidades de lanches e tempos de montagem sorteados. A sequência de consumo dos sorteios de tostagem e pagamento depende da ordem dos atendimentos; portanto, não se pressupõe que cada cliente receba o mesmo sorteio dessas etapas em todos os cenários.
 
-Os arquivos \texttt{.dat} e \texttt{.rep}, os registros por cliente e as tabelas consolidadas estão disponíveis no repositório do projeto\footnote{\url{https://github.com/luisasbecker/tgb_simulacao_modelagem_de_sistemas}}. Cada média de cenário é calculada a partir dos 30 valores obtidos por replicação. O indicador principal comum aos cinco cenários é o tempo médio de espera no balcão; o tempo médio de permanência complementa a análise do atendimento completo.
+Os arquivos \texttt{.dat} e \texttt{.rep}, os registros por cliente e por lanche e as tabelas consolidadas estão disponíveis no repositório do projeto\footnote{\url{https://github.com/luisasbecker/tgb_simulacao_modelagem_de_sistemas}}. Cada média de cenário é calculada a partir dos 30 valores obtidos por replicação. O indicador principal comum aos cinco cenários é o tempo médio de espera no balcão; o tempo médio de permanência, ou \textit{lead time}, complementa a análise do atendimento completo.
 
 O intervalo de confiança de 95\% é calculado com a distribuição $t$ de Student, tomando as replicações como unidade de análise \cite{law2015}:
 \[
 IC_{95\%}=\overline{x}\pm t_{0{,}975;29}\frac{s}{\sqrt{30}},
 \]
-em que $s$ é o desvio-padrão amostral entre replicações. Conforme o critério adotado na disciplina, intervalos sem sobreposição permitem concluir diferença entre as médias. Quando há sobreposição, não se conclui diferença apenas pela inspeção dos intervalos, nem se interpreta esse resultado como prova de igualdade.
+em que $s$ é o desvio-padrão amostral entre replicações. Conforme o critério adotado na disciplina, intervalos sem sobreposição permitem concluir diferença entre as médias. Quando há sobreposição, não se conclui diferença apenas pela inspeção dos intervalos, nem se interpreta esse resultado como prova de igualdade. Como os cenários compartilham as chegadas, também foi calculado, de forma complementar, o intervalo de confiança da diferença pareada por replicação.
 
-Os tempos são apresentados em segundos e os comprimentos de fila em clientes. A utilização média corresponde à média das frações de ocupação dos recursos paralelos. As utilizações e os comprimentos médios de fila são calculados ao longo dos 9.000 segundos, incluindo o período posterior ao fechamento das chegadas. A vazão é expressa em clientes atendidos por hora de execução, com denominador de 2,5 horas.
+Os tempos são apresentados em segundos. Como a fila do balcão contém lanches, e não clientes, a espera e o comprimento dessa fila referem-se a lanches; as filas do caixa e da tostadeira contêm pedidos. A utilização média corresponde à média das frações de ocupação dos recursos paralelos. As utilizações e os comprimentos médios de fila são calculados ao longo dos 9.000 segundos, incluindo o período posterior ao fechamento das chegadas. A vazão é expressa em pedidos atendidos por hora de execução, com denominador de 2,5 horas.
 
 \subsection{Integração e verificação do modelo}
 As alterações dos demais integrantes foram integradas sobre o arquivo-base, preservando todas as entradas originais. A sequência final do fluxo é:
 
 \begin{center}
 \small
-\texttt{ChegadaClientes} $\rightarrow$ \texttt{ClassificaPedido} $\rightarrow$ \texttt{SorteiaMontagem} $\rightarrow$ \texttt{DecisaoDesistencia} $\rightarrow$ \texttt{FilaBalcao} $\rightarrow$ balcões $\rightarrow$ \texttt{RotaTostagem} $\rightarrow$ (\texttt{FilaTostagem} $\rightarrow$ \texttt{Tostadeira}) $\rightarrow$ \texttt{FilaCaixa} $\rightarrow$ caixa(s) $\rightarrow$ \texttt{EstatSistema} $\rightarrow$ \texttt{Saida}
+\texttt{ChegadaClientes} $\rightarrow$ \texttt{ClassificaPedido} $\rightarrow$ \texttt{SorteiaMontagem} $\rightarrow$ \texttt{DecisaoDesistencia} $\rightarrow$ \texttt{DuplicaLanches} $\rightarrow$ \texttt{FilaBalcao} $\rightarrow$ balcões $\rightarrow$ \texttt{FilaReuniao} $\rightarrow$ \texttt{ReuneLanches} $\rightarrow$ \texttt{RotaTostagem} $\rightarrow$ (\texttt{FilaTostagem} $\rightarrow$ \texttt{Tostadeira}) $\rightarrow$ \texttt{FilaCaixa} $\rightarrow$ caixa(s) $\rightarrow$ \texttt{EstatSistema} $\rightarrow$ \texttt{Saida}
 \end{center}
 
-\noindent com a saída alternativa \texttt{DecisaoDesistencia} $\rightarrow$ \texttt{SaidaDesistencia}. Registros por cliente (\texttt{EntityLogger}) foram inseridos na chegada, após a montagem, na desistência e na conclusão, sem alterar durações ou rotas, para permitir a auditoria individual das entidades.
+\noindent com a saída alternativa \texttt{DecisaoDesistencia} $\rightarrow$ \texttt{SaidaDesistencia}. Registros por cliente (\texttt{EntityLogger}) foram inseridos na chegada, na desistência, após a reunião e na conclusão, e um registro por lanche foi inserido entre os balcões e a fila de reunião, sem alterar durações ou rotas, para permitir a auditoria individual das entidades.
 
-Durante a integração, foram identificados e corrigidos três problemas que impediam a execução ou comprometiam os indicadores:
+Durante a integração, foram identificados e corrigidos os seguintes problemas, que impediam a execução ou comprometiam os indicadores:
 
 \begin{itemize}[leftmargin=*]
     \item a declaração inicial do atributo \texttt{TempoMontagem} com o valor \texttt{105 s} provocava erro de leitura; a forma aceita pelo JaamSim é \texttt{0[s]}, e o valor efetivo é sorteado para cada cliente antes da fila;
     \item o contador de desistências era exportado como texto literal no arquivo \texttt{.dat}, porque a saída personalizada estava declarada depois de \texttt{RunOutputList}; as saídas numéricas passaram a ser definidas em \texttt{CustomOutputList} antes de sua exportação, e a contagem passou a usar o total nativo de entidades recebidas em \texttt{SaidaDesistencia};
-    \item o tipo de pedido era sorteado somente para os clientes admitidos; a classificação foi movida para antes da decisão de desistência, mantendo um sorteio por cliente e o pareamento das amostras entre cenários.
+    \item o tipo de pedido era sorteado somente para os clientes admitidos; a classificação foi movida para antes da decisão de desistência, mantendo um sorteio por cliente e o pareamento das amostras entre cenários;
+    \item a distribuição da quantidade de lanches precisou ser declarada antes de \texttt{ClassificaPedido}; caso contrário, a unidade do valor não era resolvida e a atribuição do atributo falhava durante a execução;
+    \item o objeto \texttt{Combine} devolve a primeira entidade da fila de reunião, que pode ser uma cópia, e não a entidade original do cliente. Como as cópias herdam todos os atributos, o \textit{lead time} não é afetado, mas a auditoria passou a identificar os pedidos pelo atributo \texttt{ClienteID}, e não pelo nome da entidade.
 \end{itemize}
 
-Após cada integração, os cinco cenários foram executados sem modificação do simulador, em modo sem interface gráfica. A Tabela~\ref{tab:testes-integracao} resume as verificações realizadas.
+Após cada integração, os cinco cenários foram executados sem modificação do simulador, em modo sem interface gráfica. A Tabela~\ref{tab:testes-integracao} resume as verificações realizadas sobre o modelo final.
 
 \begin{table}[H]
     \centering
@@ -47,41 +49,45 @@ Após cada integração, os cinco cenários foram executados sem modificação d
         \textbf{Verificação} & \textbf{Resultado} \\
         \midrule
         Leitura dos arquivos & Cinco configurações aceitas pelo JaamSim, sem erros de entrada nem referências inválidas. \\
-        Execução curta de 600 s & 8 clientes gerados, 6 atendidos e 2 em atendimento, com o balanço de entidades satisfeito. \\
+        Execução curta de 600 s & 8 pedidos gerados, 4 atendidos e 4 em atendimento, com 6 lanches montados e o balanço de pedidos satisfeito. \\
+        Reunião controlada & Teste com cinco pedidos de dois lanches: 10 lanches montados, 5 pedidos reunidos e pagos, nenhum lanche remanescente. \\
         Corte das chegadas & Limiar aberto por exatamente 5.400 s nas 150 replicações; última chegada observada em 5.399,491566 s; testes com chegada programada exatamente em 5.400 s não criaram entidades. \\
         Horizonte de execução & Tempo final de 9.000 s em todas as 150 replicações. \\
         Número de replicações & Exatamente 30 replicações por cenário, numeradas de 1 a 30, nos arquivos \texttt{.dat}, \texttt{.rep} e nos registros. \\
         Servidores paralelos & Nos cenários 4 e 5, os registros mostram os dois caixas ocupados simultaneamente em todas as replicações. \\
         Cenário 3 & Lista de probabilidades 0,75 e 0,25 confirmada, com a contagem de clientes tostados conferida com o tempo no estado de tostagem. \\
-        Conservação & $N_g = N_a + N_d + N_r$ verificada em cada replicação, com $N_r$ medido diretamente pela ocupação das filas e dos servidores; zero remanescentes em todas as replicações. \\
+        Reunião nas replicações & Cada um dos 8.639 pedidos atendidos foi reunido exatamente com os seus próprios lanches e somente após a montagem do último deles; 11.881 lanches auditados. \\
+        Lead time & Em cada pedido atendido, igual à soma dos tempos de espera no balcão, montagem, espera de reunião, espera e serviço da tostadeira, espera no caixa e pagamento. \\
+        Conservação & $N_g = N_a + N_d + N_r$ verificada em cada replicação; zero pedidos e zero lanches remanescentes em todas as replicações. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Na primeira execução do cenário 4, o arquivo \texttt{.dat} foi gravado completo, mas o relatório \texttt{.rep} e os registros ficaram incompletos. A execução foi descartada e repetida com a mesma configuração e as mesmas sementes, produzindo um \texttt{.dat} idêntico ao anterior, agora com todos os arquivos completos. Esse incidente levou à inclusão de uma verificação explícita da completude de todos os arquivos de saída antes da análise. Nenhum valor foi preenchido manualmente.
+Na primeira execução do cenário 4, em uma versão intermediária do modelo, o arquivo \texttt{.dat} foi gravado completo, mas o relatório \texttt{.rep} e os registros ficaram incompletos. A execução foi descartada e repetida com a mesma configuração e as mesmas sementes, produzindo um \texttt{.dat} idêntico ao anterior, agora com todos os arquivos completos. Esse incidente levou à inclusão de uma verificação explícita da completude de todos os arquivos de saída antes da análise. Nenhum valor foi preenchido manualmente. A execução final das 150 replicações foi repetida de forma independente e reproduziu exatamente as mesmas estatísticas.
 
 \subsection{Resultados gerais}
 A Tabela~\ref{tab:filas} apresenta os indicadores de filas e utilização. Os tempos de espera no balcão e no caixa são apresentados como média $\pm$ semi-amplitude do IC de 95\%; os demais valores são médias entre replicações.
 
 \begin{table}[H]
     \centering
-    \caption{Indicadores de filas e utilização na versão integrada.}
+    \caption{Indicadores de filas e utilização no modelo final.}
     \label{tab:filas}
-    \small
-    \setlength{\tabcolsep}{3pt}
+    \footnotesize
+    \setlength{\tabcolsep}{2pt}
     \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c c c}
         \toprule
         \textbf{Indicador} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} \\
         \midrule
-Espera no balcão, $W_q$ (s) & $35{,}69 \pm 7{,}00$ & $6{,}62 \pm 1{,}66$ & $35{,}69 \pm 7{,}00$ & $35{,}69 \pm 7{,}00$ & $6{,}62 \pm 1{,}66$ \\
-Fila média do balcão, $L_q$ (clientes) & 0,2455 & 0,0461 & 0,2455 & 0,2455 & 0,0461 \\
-Média do máximo da fila (clientes) & 4,37 & 2,63 & 4,37 & 4,37 & 2,63 \\
-Espera na tostadeira (s) & 1,82 & 2,80 & 2,44 & 1,82 & 2,80 \\
-Espera no caixa (s) & $17{,}74 \pm 4{,}19$ & $28{,}41 \pm 5{,}98$ & $16{,}70 \pm 3{,}94$ & $0{,}34 \pm 0{,}13$ & $1{,}32 \pm 0{,}36$ \\
-Fila média do caixa (clientes) & 0,1223 & 0,1962 & 0,1153 & 0,0023 & 0,0093 \\
-Utilização média dos balcões & 0,3641 & 0,2433 & 0,3641 & 0,3641 & 0,2433 \\
-Utilização da tostadeira & 0,1126 & 0,1129 & 0,1544 & 0,1126 & 0,1129 \\
-Utilização média dos caixas & 0,3316 & 0,3320 & 0,3316 & 0,1658 & 0,1660 \\
+Espera no balcão, $W_q$ (s por lanche) & $109{,}59 \pm 11{,}50$ & $34{,}66 \pm 6{,}21$ & $109{,}59 \pm 11{,}50$ & $109{,}59 \pm 11{,}50$ & $34{,}66 \pm 6{,}21$ \\
+Fila média do balcão, $L_q$ (lanches) & 0,9605 & 0,3261 & 0,9605 & 0,9605 & 0,3261 \\
+Média do máximo da fila (lanches) & 7,17 & 5,90 & 7,17 & 7,17 & 5,90 \\
+Espera de reunião (s por pedido) & 20,55 & 10,00 & 20,55 & 20,55 & 10,00 \\
+Espera na tostadeira (s) & 2,32 & 3,19 & 3,49 & 2,32 & 3,19 \\
+Espera no caixa (s) & $13{,}87 \pm 2{,}86$ & $23{,}58 \pm 4{,}84$ & $12{,}79 \pm 2{,}55$ & $0{,}38 \pm 0{,}18$ & $1{,}11 \pm 0{,}32$ \\
+Fila média do caixa (pedidos) & 0,0893 & 0,1593 & 0,0827 & 0,0024 & 0,0077 \\
+Utilização média dos balcões & 0,4705 & 0,3310 & 0,4705 & 0,4705 & 0,3310 \\
+Utilização da tostadeira & 0,1063 & 0,1117 & 0,1452 & 0,1063 & 0,1117 \\
+Utilização média dos caixas & 0,3132 & 0,3293 & 0,3132 & 0,1566 & 0,1647 \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -90,21 +96,22 @@ A Tabela~\ref{tab:globais} apresenta os indicadores globais. As contagens são m
 
 \begin{table}[H]
     \centering
-    \caption{Indicadores globais da versão integrada.}
+    \caption{Indicadores globais do modelo final.}
     \label{tab:globais}
-    \small
-    \setlength{\tabcolsep}{3pt}
+    \footnotesize
+    \setlength{\tabcolsep}{2pt}
     \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c c c}
         \toprule
         \textbf{Indicador} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} \\
         \midrule
-\textit{Lead time}, $W$ (s; IC 95\%) & $231{,}22 \pm 8{,}85$ & $213{,}42 \pm 7{,}04$ & $237{,}27 \pm 8{,}48$ & $213{,}82 \pm 7{,}34$ & $186{,}33 \pm 2{,}70$ \\
+\textit{Lead time}, $W$ (s; IC 95\%) & $305{,}99 \pm 13{,}11$ & $239{,}68 \pm 8{,}26$ & $312{,}37 \pm 13{,}22$ & $292{,}50 \pm 12{,}48$ & $217{,}21 \pm 6{,}72$ \\
 Clientes gerados & 59,867 & 59,867 & 59,867 & 59,867 & 59,867 \\
-Clientes atendidos & 59,767 & 59,867 & 59,767 & 59,767 & 59,867 \\
-Clientes desistentes & 0,100 & 0,000 & 0,100 & 0,100 & 0,000 \\
+Clientes atendidos & 56,433 & 59,333 & 56,433 & 56,433 & 59,333 \\
+Clientes desistentes & 3,433 & 0,533 & 3,433 & 3,433 & 0,533 \\
 Clientes remanescentes & 0 & 0 & 0 & 0 & 0 \\
-Média do P90 do \textit{lead time} (s) & 340,41 & 303,60 & 344,57 & 313,51 & 253,51 \\
-Vazão (clientes/h) & 23,91 & 23,95 & 23,91 & 23,91 & 23,95 \\
+Lanches montados & 77,567 & 81,667 & 77,567 & 77,567 & 81,667 \\
+Média do P90 do \textit{lead time} (s) & 481,74 & 358,59 & 485,23 & 463,63 & 318,96 \\
+Vazão (pedidos/h) & 22,57 & 23,73 & 22,57 & 22,57 & 23,73 \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -113,88 +120,114 @@ O desvio-padrão, o número de replicações, os limites inferior e superior e a
 
 \begin{table}[H]
     \centering
-    \caption{Estatísticas da espera média no balcão, em segundos.}
+    \caption{Estatísticas da espera média no balcão, em segundos por lanche.}
     \label{tab:precisao}
     \small
     \begin{tabular}{c r r r r r r}
         \toprule
         \textbf{Cenário} & \textbf{Média} & \textbf{DP} & $n$ & \textbf{Limite inf.} & \textbf{Limite sup.} & \textbf{Semi-ampl.} \\
         \midrule
-C1 & 35,69 & 18,74 & 30 & 28,70 & 42,69 & 7,00 \\
-C2 & 6,62 & 4,45 & 30 & 4,96 & 8,28 & 1,66 \\
-C3 & 35,69 & 18,74 & 30 & 28,70 & 42,69 & 7,00 \\
-C4 & 35,69 & 18,74 & 30 & 28,70 & 42,69 & 7,00 \\
-C5 & 6,62 & 4,45 & 30 & 4,96 & 8,28 & 1,66 \\
+C1 & 109,59 & 30,81 & 30 & 98,09 & 121,10 & 11,50 \\
+C2 & 34,66 & 16,64 & 30 & 28,45 & 40,88 & 6,21 \\
+C3 & 109,59 & 30,81 & 30 & 98,09 & 121,10 & 11,50 \\
+C4 & 109,59 & 30,81 & 30 & 98,09 & 121,10 & 11,50 \\
+C5 & 34,66 & 16,64 & 30 & 28,45 & 40,88 & 6,21 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
+A Figura~\ref{fig:espera} compara os cenários no indicador principal e a Figura~\ref{fig:leadtime}, no \textit{lead time}, com os intervalos de confiança representados por barras de erro.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{FIGURAS/espera_balcao_ic95.png}
+    \caption{Espera média na fila do balcão por cenário, com IC de 95\% (30 replicações por cenário).}
+    \label{fig:espera}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{FIGURAS/lead_time_ic95.png}
+    \caption{\textit{Lead time} médio do pedido por cenário, com IC de 95\% (30 replicações por cenário).}
+    \label{fig:leadtime}
+\end{figure}
+
+A Figura~\ref{fig:fila} mostra a evolução da fila do balcão ao longo de uma replicação, desenhada em degraus a partir dos instantes exatos de cada mudança de estado. Foi escolhida a replicação com mais desistências no cenário 1 (replicação 2), comparada ao cenário 2 com as mesmas chegadas. No cenário 1, a fila ultrapassa o limite de cinco lanches diversas vezes durante o período de chegadas, gerando dez desistências; com três funcionários, a fila esvazia mais rápido e ocorrem duas. Após os 90 minutos não há novas chegadas, e a fila zera em poucos minutos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{FIGURAS/fila_balcao_degraus.png}
+    \caption{Evolução da fila do balcão em degraus, cenários 1 e 2, replicação 2.}
+    \label{fig:fila}
+\end{figure}
+
 \subsection{Verificação das decisões e dos atributos}
-A verificação técnica compreendeu a análise estática das configurações, a execução real no JaamSim e a auditoria dos registros produzidos. Foram conferidos 8.980 registros de chegada nos cinco cenários. Como os sorteios de chegada e tipo são compartilhados entre cenários, a análise das proporções utiliza apenas as 1.796 chegadas distintas de um cenário, sem multiplicar artificialmente o tamanho da amostra.
+A verificação técnica compreendeu a análise estática das configurações, a execução real no JaamSim e a auditoria dos registros produzidos. Foram conferidos 8.980 registros de chegada nos cinco cenários. Como os sorteios de chegada, tipo e quantidade de lanches são compartilhados entre cenários, a análise das proporções utiliza apenas as 1.796 chegadas distintas de um cenário, sem multiplicar artificialmente o tamanho da amostra.
 
-Nessa amostra, foram observados 717 pedidos simples (39,92\%), 791 tradicionais (44,04\%) e 288 complexos (16,04\%), proporções próximas das probabilidades de 40\%, 45\% e 15\% configuradas. Os tempos efetivamente utilizados na montagem coincidiram com os valores armazenados em \texttt{TempoMontagem}, dentro da precisão de dois microssegundos dos registros, e respeitaram a distribuição selecionada pelo tipo do pedido. Essa verificação comprova o uso operacional do atributo, mas não valida empiricamente as premissas para o estabelecimento real.
+Nessa amostra, foram observados 717 pedidos simples (39,92\%), 791 tradicionais (44,04\%) e 288 complexos (16,04\%), proporções próximas das probabilidades de 40\%, 45\% e 15\% configuradas (teste qui-quadrado, $p = 0{,}44$). Quanto ao número de sanduíches, 70,21\% dos pedidos tiveram um lanche, 21,88\% dois e 7,91\% três, frente a 70\%, 22\% e 8\% configurados ($p = 0{,}98$), com média de 1,38 lanche por pedido. Os tempos efetivamente utilizados na montagem de cada lanche coincidiram com os valores armazenados em \texttt{TempoMontagem}, dentro da precisão de dois microssegundos dos registros, e respeitaram a distribuição selecionada pelo tipo do pedido. Todos os lanches herdaram o tipo, a quantidade e o instante de chegada do pedido de origem. Essa verificação comprova o uso operacional dos atributos, mas não valida empiricamente as premissas para o estabelecimento real.
 
-Um teste específico com dez chegadas e montagem prolongada produziu oito atendimentos e duas desistências. Os desistentes encontraram seis clientes aguardando, enquanto o cliente que encontrou cinco foi admitido. Nas execuções de produção, os identificadores dos desistentes não aparecem entre os clientes montados ou pagos, e o número de amostras do \textit{lead time} coincide com o total de atendidos.
+Um teste específico com dez chegadas de um lanche e montagem prolongada produziu oito atendimentos e duas desistências. Os desistentes encontraram seis lanches aguardando, enquanto o cliente que encontrou cinco foi admitido. Nas execuções de produção, os identificadores dos desistentes não aparecem entre os lanches montados nem entre os pedidos pagos, e o número de amostras do \textit{lead time} coincide com o total de atendidos.
 
-Foram registradas três desistências em 30 replicações em cada um dos cenários 1, 3 e 4, correspondentes à média de 0,1 cliente por replicação. Nos cenários 2 e 5, nenhuma desistência foi observada. Esses totais não devem ser somados como se os cenários constituíssem amostras independentes, pois compartilham as chegadas. A ausência de eventos na amostra também não comprova uma probabilidade real de desistência igual a zero.
-
-Para as configurações com dois balcões, o IC calculado pela aproximação $t$ para a média de desistências é $0{,}100\pm0{,}150$ cliente, com limite inferior negativo. Esse limite decorre da baixa frequência dos eventos e da aproximação utilizada, não representa uma contagem possível. Por esse motivo, a interpretação é acompanhada dos totais observados e não sustenta uma recomendação isolada sobre perdas.
+Foram registradas 103 desistências em 30 replicações em cada um dos cenários 1, 3 e 4, correspondentes à média de 3,43 clientes por replicação (5,4\% dos clientes), com IC de 95\% entre 2,34 e 4,53. Nos cenários 2 e 5, foram 16 desistências, ou 0,53 cliente por replicação (0,8\%), com IC entre 0,21 e 0,85. Os intervalos não se sobrepõem. Como a fila do balcão é medida em lanches, o limite de seis posições é atingido com menos clientes do que se cada pedido tivesse um único sanduíche. Esses totais não devem ser somados como se os cenários constituíssem amostras independentes, pois compartilham as chegadas.
 
 \subsection{Análise do Cenário 1}
-No cenário de referência, a espera média no balcão foi de 35,69 segundos, com IC de 95\% entre 28,70 e 42,69 segundos. O comprimento médio da fila foi de 0,2455 cliente, e a média do máximo por replicação foi de 4,37 clientes. A utilização média dos balcões foi de 0,3641, superior às utilizações da tostadeira (0,1126) e do caixa (0,3316).
+No cenário de referência, a espera média no balcão foi de 109,59 segundos por lanche, com IC de 95\% entre 98,09 e 121,10 segundos. O comprimento médio da fila foi de 0,9605 lanche, e a média do máximo por replicação foi de 7,17 lanches. A utilização média dos balcões foi de 0,4705, superior às utilizações da tostadeira (0,1063) e do caixa (0,3132).
 
-O limite da primeira pergunta corresponde a 300 segundos. Tanto a média quanto o limite superior do intervalo permaneceram abaixo dessa meta, indicando seu atendimento nas condições modeladas. Esse resultado se refere à espera média, não a uma garantia de espera inferior a cinco minutos para todo cliente. O tempo médio de permanência dos atendidos foi de 231,22 segundos.
+O limite da primeira pergunta corresponde a 300 segundos. Tanto a média quanto o limite superior do intervalo permaneceram abaixo dessa meta, indicando seu atendimento nas condições modeladas. Esse resultado se refere à espera média, não a uma garantia de espera inferior a cinco minutos para todo cliente. O tempo médio de permanência dos atendidos foi de 305,99 segundos, com IC entre 292,88 e 319,11 segundos, intervalo que contém o valor de 300 segundos; a média do P90 foi de 481,74 segundos. Ocorreram, em média, 3,43 desistências por replicação.
 
 \subsection{Análise do Cenário 2}
-A inclusão de um terceiro funcionário reduziu a espera média no balcão de 35,69 para 6,62 segundos, uma redução pontual de 81,46\%, superior à meta de 40\%. O IC do cenário 2, entre 4,96 e 8,28 segundos, não se sobrepõe ao do cenário 1. Portanto, a redução da média é conclusiva segundo o critério da disciplina. O percentual corresponde à razão entre estimativas médias, sem constituir um intervalo de confiança para a redução percentual.
+A inclusão de um terceiro funcionário reduziu a espera média no balcão de 109,59 para 34,66 segundos, uma redução pontual de 68,37\%, superior à meta de 40\%. O IC do cenário 2, entre 28,45 e 40,88 segundos, não se sobrepõe ao do cenário 1. Portanto, a redução da média é conclusiva segundo o critério da disciplina. O percentual corresponde à razão entre estimativas médias, sem constituir um intervalo de confiança para a redução percentual.
 
-O comprimento médio da fila caiu para 0,0461 cliente, e a utilização média dos balcões passou a 0,2433. A espera no caixa aumentou de 17,74 para 28,41 segundos, com ICs sem sobreposição. Esse comportamento é compatível com a alteração do fluxo de clientes que chega à etapa de pagamento, mas não permite, isoladamente, classificar o caixa como gargalo. O tempo médio de permanência foi de 213,42 segundos, com IC entre 206,38 e 220,46 segundos, inferior ao do cenário 1 e sem sobreposição.
+O comprimento médio da fila caiu para 0,3261 lanche, e a utilização média dos balcões passou a 0,3310. As desistências caíram de 3,43 para 0,53 cliente por replicação, e a espera de reunião, de 20,55 para 10,00 segundos por pedido. A espera no caixa aumentou de 13,87 para 23,58 segundos, com ICs sem sobreposição. Esse comportamento é compatível com a alteração do fluxo de clientes que chega à etapa de pagamento, mas não permite, isoladamente, classificar o caixa como gargalo. O tempo médio de permanência foi de 239,68 segundos, com IC entre 231,42 e 247,95 segundos, inferior ao do cenário 1 e sem sobreposição.
 
 \subsection{Análise do Cenário 3}
-Com 75\% dos pedidos encaminhados à tostagem, a utilização da tostadeira aumentou de 0,1126 para 0,1544, e a espera nessa etapa passou de 1,82 para 2,44 segundos. O tempo médio no sistema aumentou de 231,22 para 237,27 segundos, uma variação pontual de 2,62\%, inferior ao critério de 20\%.
+Com 75\% dos pedidos encaminhados à tostagem, a utilização da tostadeira aumentou de 0,1063 para 0,1452, e a espera nessa etapa passou de 2,32 para 3,49 segundos. O tempo médio no sistema aumentou de 305,99 para 312,37 segundos, uma variação pontual de 2,08\%, inferior ao critério de 20\%.
 
-Os ICs do tempo médio no sistema, entre 222,37 e 240,07 segundos no cenário 1 e entre 228,79 e 245,75 segundos no cenário 3, se sobrepõem. Assim, não se conclui diferença entre essas médias apenas pela inspeção dos intervalos. Os indicadores do balcão e as desistências permaneceram iguais, pois a decisão de tostagem ocorre após a liberação do funcionário e não existem bloqueios entre etapas.
+Os ICs do tempo médio no sistema, entre 292,88 e 319,11 segundos no cenário 1 e entre 299,16 e 325,59 segundos no cenário 3, se sobrepõem. Assim, não se conclui diferença entre essas médias apenas pela inspeção dos intervalos. Os indicadores do balcão e as desistências permaneceram iguais, pois a decisão de tostagem ocorre após a reunião dos lanches e a liberação dos funcionários, e não existem bloqueios entre etapas.
 
 \subsection{Análise do Cenário 4}
-A inclusão do segundo caixa, com fila única compartilhada, reduziu a espera média no pagamento de 17,74 para 0,34 segundo. A utilização média dos caixas foi de 0,1658, e o comprimento médio da fila foi de 0,0023 cliente. A espera é pequena, mas não é nula em todas as observações.
+A inclusão do segundo caixa, com fila única compartilhada, reduziu a espera média no pagamento de 13,87 para 0,38 segundo. A utilização média dos caixas foi de 0,1566, e o comprimento médio da fila foi de 0,0024 pedido. A espera é pequena, mas não é nula em todas as observações.
 
-O tempo médio no sistema passou de 231,22 para 213,82 segundos. Seu IC, entre 206,48 e 221,15 segundos, não se sobrepõe ao intervalo do cenário 1, entre 222,37 e 240,07 segundos. Dessa forma, a resposta à quarta pergunta é afirmativa para a versão integrada. Os indicadores do balcão e as desistências permaneceram iguais aos do cenário de referência.
+O tempo médio no sistema passou de 305,99 para 292,50 segundos. Seu IC, entre 280,02 e 304,98 segundos, se sobrepõe ao intervalo do cenário 1, entre 292,88 e 319,11 segundos. Dessa forma, a quarta pergunta não pode ser respondida afirmativamente pelo critério da disciplina. A análise complementar da diferença pareada estima uma redução de 13,49 segundos, com IC entre 10,75 e 16,23 segundos, o que indica um ganho real, porém pequeno: a maior parte do tempo de permanência está na espera do balcão, que o segundo caixa não altera. Os indicadores do balcão e as desistências permaneceram iguais aos do cenário de referência.
 
 \subsection{Análise do Cenário 5}
-A configuração com três funcionários no balcão e dois caixas apresentou espera média de 6,62 segundos no balcão, igual à do cenário 2. A espera no caixa caiu de 28,41 para 1,32 segundo, com IC entre 0,96 e 1,68 segundo, sem sobreposição com o intervalo do cenário 2, entre 22,43 e 34,40 segundos. A quinta pergunta é respondida afirmativamente quanto à redução da espera no caixa, preservando o desempenho do balcão.
+A configuração com três funcionários no balcão e dois caixas apresentou espera média de 34,66 segundos no balcão, igual à do cenário 2. A espera no caixa caiu de 23,58 para 1,11 segundo, com IC entre 0,79 e 1,43 segundo, sem sobreposição com o intervalo do cenário 2, entre 18,74 e 28,42 segundos. A quinta pergunta é respondida afirmativamente quanto à redução da espera no caixa, preservando o desempenho do balcão.
 
-O tempo médio de permanência foi de 186,33 segundos, com IC entre 183,63 e 189,02 segundos, o menor entre as cinco configurações. Os intervalos desse indicador não se sobrepõem aos dos demais cenários. Foram atendidos, em média, 59,867 clientes por replicação, sem desistências observadas, e a vazão média foi de 23,95 clientes por hora de execução. A escolha econômica da configuração depende de custos não representados no modelo.
+O tempo médio de permanência foi de 217,21 segundos, com IC entre 210,49 e 223,94 segundos, o menor entre as cinco configurações. Os intervalos desse indicador não se sobrepõem aos dos demais cenários. Foram atendidos, em média, 59,333 clientes por replicação, com 0,53 desistência, e a vazão média foi de 23,73 pedidos por hora de execução. A escolha econômica da configuração depende de custos não representados no modelo.
+
+\subsection{Pedidos com múltiplos lanches}
+A espera de reunião, isto é, o tempo em que os lanches prontos aguardam os demais lanches do mesmo pedido, foi de 20,55 segundos por pedido com dois funcionários no balcão e de 10,00 segundos com três. Essa espera não ocupa nenhum recurso, mas compõe o tempo de permanência. Pedidos maiores permanecem mais tempo no sistema: no cenário 1, o \textit{lead time} médio foi de 293,68 segundos para pedidos de um lanche, 325,00 segundos para dois e 387,41 segundos para três lanches, valores descritivos agregados das 30 replicações.
 
 \subsection{Verificação de consistência pela Lei de Little}
-Como verificação complementar, utilizou-se a relação entre estoque médio, taxa de passagem e tempo médio de espera \cite{little1961}. Para uma replicação que inicia e termina com a fila vazia, a área sob a curva da fila é igual à soma das esperas dos clientes admitidos. Com $T=9.000$ s, a verificação aplicada ao balcão é:
+Como verificação complementar, utilizou-se a relação entre estoque médio, taxa de passagem e tempo médio de espera \cite{little1961}. Para uma replicação que inicia e termina com a fila vazia, a área sob a curva da fila é igual à soma das esperas das entidades que passaram por ela. Com $T=9.000$ s, a verificação aplicada ao balcão é:
 \[
-L_{q,r}=\frac{N_{\mathrm{admitidos},r}}{T}W_{q,r}.
+L_{q,r}=\frac{N_{\mathrm{lanches},r}}{T}W_{q,r}.
 \]
 
-O índice $r$ identifica a replicação. Os desistentes são excluídos da taxa de entrada na fila, e o mesmo horizonte temporal é utilizado nos dois lados da igualdade. A relação foi conferida por replicação, obtendo-se médias de 0,2455 cliente nos cenários 1, 3 e 4 e de 0,0461 cliente nos cenários 2 e 5. Não se substitui a média dos produtos pelo produto das médias, pois a taxa e a espera variam conjuntamente entre replicações.
+O índice $r$ identifica a replicação, e $N_{\mathrm{lanches},r}$ é o número de lanches que entraram na fila do balcão. Os desistentes não geram lanches e, portanto, não entram na taxa, e o mesmo horizonte temporal é utilizado nos dois lados da igualdade. A relação foi conferida por replicação, obtendo-se médias de 0,9605 lanche nos cenários 1, 3 e 4 e de 0,3261 lanche nos cenários 2 e 5. Não se substitui a média dos produtos pelo produto das médias, pois a taxa e a espera variam conjuntamente entre replicações.
 
 \subsection{Respostas às perguntas do estudo}
-A Tabela~\ref{tab:perguntas} sintetiza as respostas para a etapa atual, condicionadas às premissas e ao critério de comparação dos intervalos.
+A Tabela~\ref{tab:perguntas} sintetiza as respostas, condicionadas às premissas e ao critério de comparação dos intervalos.
 
 \begin{table}[H]
     \centering
-    \caption{Respostas às perguntas com os resultados da versão integrada.}
+    \caption{Respostas às perguntas com os resultados do modelo final.}
     \label{tab:perguntas}
     \small
-    \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.5cm}}
+    \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.8cm}}
         \toprule
         \textbf{Pergunta} & \textbf{Evidência} & \textbf{Resposta} \\
         \midrule
-        1 & Espera no balcão de 35,69 s; limite superior de 42,69 s, abaixo de 300 s. & Sim, para a média. \\
-        2 & Redução pontual de 81,46\%, de 35,69 para 6,62 s; ICs sem sobreposição. & Sim, na estimativa da redução. \\
-        3 & Aumento pontual de 2,62\%, de 231,22 para 237,27 s; ICs sobrepostos. & Não na estimativa; diferença inconclusiva por inspeção. \\
-        4 & Tempo médio no sistema de 213,82 s contra 231,22 s; ICs sem sobreposição. & Sim. \\
-        5 & Espera no caixa de 1,32 s contra 28,41 s em C2; espera no balcão preservada. & Sim, com redução, sem fila sempre nula. \\
+        1 & Espera no balcão de 109,59 s; limite superior de 121,10 s, abaixo de 300 s. & Sim, para a média. \\
+        2 & Redução pontual de 68,37\%, de 109,59 para 34,66 s; ICs sem sobreposição. & Sim, na estimativa da redução. \\
+        3 & Aumento pontual de 2,08\%, de 305,99 para 312,37 s; ICs sobrepostos. & Não na estimativa; diferença inconclusiva por inspeção. \\
+        4 & Tempo médio no sistema de 292,50 s contra 305,99 s; ICs sobrepostos; diferença pareada de $-13{,}49$ s. & Inconclusivo pelo critério da disciplina. \\
+        5 & Espera no caixa de 1,11 s contra 23,58 s em C2; espera no balcão preservada. & Sim, com redução, sem fila sempre nula. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
 \subsection{Considerações sobre o horizonte de simulação}
-As chegadas foram interrompidas no limite de 5.400 segundos, e as 150 replicações prosseguiram até 9.000 segundos. A última chegada observada no conjunto ocorreu em 5.399,491566 segundos. O estoque final foi igual a zero em todas as replicações, e o balanço entre gerados, atendidos, desistentes e remanescentes foi satisfeito.
+As chegadas foram interrompidas no limite de 5.400 segundos, e as 150 replicações prosseguiram até 9.000 segundos. A última chegada observada no conjunto ocorreu em 5.399,491566 segundos. O estoque final de pedidos e de lanches foi igual a zero em todas as replicações, e o balanço entre gerados, atendidos, desistentes e remanescentes foi satisfeito.
 
-Esse esvaziamento é um resultado observado nas execuções, não uma garantia universal decorrente da duração escolhida. Com mudanças na demanda ou com pedidos múltiplos, a verificação deverá ser repetida, registrando eventuais remanescentes. A inclusão dos gráficos definitivos de evolução da fila em degraus e de comparação do \textit{lead time} com barras de erro, bem como a consolidação da análise após as próximas alterações, permanece prevista para a etapa de experimentação final.
+Esse esvaziamento é um resultado observado nas execuções, não uma garantia universal decorrente da duração escolhida. Com mudanças na demanda, a verificação deverá ser repetida, registrando eventuais remanescentes.

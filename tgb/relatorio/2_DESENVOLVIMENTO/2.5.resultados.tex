@@ -1,0 +1,209 @@
+\section{Dados e Análise dos Resultados}
+
+\subsection{Configuração dos experimentos}
+Os experimentos foram executados nos cinco arquivos de configuração do JaamSim, um para cada cenário, em modo sem interface gráfica. Cada replicação dura 2,5 horas (9.000 segundos), sem período de aquecimento e com o sistema inicialmente vazio. As chegadas ocorrem somente nos primeiros 90 minutos (0 a 5.400 segundos); o restante do horizonte serve para esvaziar o sistema, de modo que nenhum pedido permanece incompleto ao final. Nas 150 replicações analisadas, o número de pedidos e de lanches remanescentes no encerramento foi zero.
+
+Foram realizadas 30 replicações independentes por cenário. As mesmas sementes aleatórias foram utilizadas nos cinco cenários, de modo que cada replicação recebe exatamente as mesmas chegadas, os mesmos tipos de pedido e as mesmas quantidades de lanches em todos os cenários (números aleatórios comuns). Essa igualdade foi verificada cliente a cliente nos registros de execução.
+
+Os valores de cada replicação foram extraídos dos arquivos \texttt{.dat} e dos registros individuais de pedidos e de lanches gerados pelo JaamSim. Antes do cálculo das estatísticas, um programa em Python audita cada replicação: confere o balanço de pedidos e de lanches, verifica que cada pedido é reunido com exatamente os seus próprios lanches antes do pagamento, confirma que o lead time é igual à soma dos tempos de espera e de serviço e recalcula as filas médias a partir do registro de estado. As 150 replicações (8.980 pedidos e 11.881 lanches) passaram em todas as verificações. As proporções sorteadas de tipos de pedido e de quantidade de lanches foram compatíveis com as probabilidades definidas (teste qui-quadrado, $p = 0{,}44$ e $p = 0{,}98$).
+
+Para cada indicador, calculou-se a média entre as 30 replicações e o intervalo de confiança de 95\% pela distribuição $t$ de Student com 29 graus de liberdade. Os resultados são apresentados como média $\pm$ semi-amplitude do intervalo. Seguindo o critério da disciplina, intervalos que não se sobrepõem indicam diferença conclusiva entre cenários, e intervalos sobrepostos não permitem concluir pela diferença.
+
+\subsection{Indicadores}
+Os indicadores foram definidos no molde ``nome, em unidade, medido de A a B, com meta definida'':
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Lead time do pedido} (indicador principal), em segundos, medido da chegada do cliente ao estabelecimento até o término do pagamento, incluídas todas as esperas; meta: média inferior a 300 segundos (cinco minutos). Desistentes não entram no cálculo.
+    \item \textbf{Desistências} (contagem específica), em clientes por replicação, medida no instante da chegada, quando o cliente encontra mais de cinco lanches aguardando na fila do balcão; meta: no máximo um cliente por replicação.
+\end{itemize}
+
+Como medidas complementares foram registrados o percentil 90 (P90) do lead time, calculado dentro de cada replicação; a vazão, em pedidos por hora no horizonte de 2,5 horas; a espera e o comprimento médio da fila do balcão, medidos em lanches; a espera no caixa; a espera de reunião dos lanches de um mesmo pedido; e a utilização dos recursos. Como cada pedido pode conter mais de um sanduíche, a fila e a espera do balcão referem-se a lanches, e não a clientes.
+
+\subsection{Resultados gerais}
+A Tabela~\ref{tab:principais} apresenta os indicadores principais dos cinco cenários.
+
+\begin{table}[H]
+    \centering
+    \caption{Indicadores principais (média $\pm$ semi-amplitude do IC de 95\%, 30 replicações).}
+    \label{tab:principais}
+    \small
+    \begin{tabularx}{\textwidth}{X c c c c c}
+        \toprule
+        \textbf{Indicador} &
+        \textbf{C1} &
+        \textbf{C2} &
+        \textbf{C3} &
+        \textbf{C4} &
+        \textbf{C5} \\
+        \midrule
+        Lead time médio (s) &
+        $306{,}0 \pm 13{,}1$ &
+        $239{,}7 \pm 8{,}3$ &
+        $312{,}4 \pm 13{,}2$ &
+        $292{,}5 \pm 12{,}5$ &
+        $217{,}2 \pm 6{,}7$ \\
+
+        P90 do lead time (s) &
+        $481{,}7 \pm 20{,}8$ &
+        $358{,}6 \pm 17{,}7$ &
+        $485{,}2 \pm 20{,}8$ &
+        $463{,}6 \pm 20{,}6$ &
+        $319{,}0 \pm 14{,}1$ \\
+
+        Desistências (clientes/replicação) &
+        $3{,}43 \pm 1{,}09$ &
+        $0{,}53 \pm 0{,}32$ &
+        $3{,}43 \pm 1{,}09$ &
+        $3{,}43 \pm 1{,}09$ &
+        $0{,}53 \pm 0{,}32$ \\
+
+        Espera no balcão (s por lanche) &
+        $109{,}6 \pm 11{,}5$ &
+        $34{,}7 \pm 6{,}2$ &
+        $109{,}6 \pm 11{,}5$ &
+        $109{,}6 \pm 11{,}5$ &
+        $34{,}7 \pm 6{,}2$ \\
+
+        Espera no caixa (s) &
+        $13{,}9 \pm 2{,}9$ &
+        $23{,}6 \pm 4{,}8$ &
+        $12{,}8 \pm 2{,}6$ &
+        $0{,}4 \pm 0{,}2$ &
+        $1{,}1 \pm 0{,}3$ \\
+
+        Espera de reunião (s por pedido) &
+        $20{,}6 \pm 2{,}0$ &
+        $10{,}0 \pm 1{,}3$ &
+        $20{,}6 \pm 2{,}0$ &
+        $20{,}6 \pm 2{,}0$ &
+        $10{,}0 \pm 1{,}3$ \\
+
+        Vazão (pedidos/h) &
+        $22{,}6 \pm 0{,}9$ &
+        $23{,}7 \pm 1{,}1$ &
+        $22{,}6 \pm 0{,}9$ &
+        $22{,}6 \pm 0{,}9$ &
+        $23{,}7 \pm 1{,}1$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+A Tabela~\ref{tab:filas} apresenta as filas e a utilização dos recursos. Em todos os cenários chegaram, em média, 59,9 pedidos por replicação, com 1,38 lanche por pedido.
+
+\begin{table}[H]
+    \centering
+    \caption{Filas e utilização dos recursos (médias de 30 replicações, horizonte de 9.000 s).}
+    \label{tab:filas}
+    \small
+    \begin{tabularx}{\textwidth}{X c c c c c}
+        \toprule
+        \textbf{Indicador} &
+        \textbf{C1} &
+        \textbf{C2} &
+        \textbf{C3} &
+        \textbf{C4} &
+        \textbf{C5} \\
+        \midrule
+        Fila média do balcão (lanches) & 0,96 & 0,33 & 0,96 & 0,96 & 0,33 \\
+        Fila máxima do balcão (lanches) & 7,2 & 5,9 & 7,2 & 7,2 & 5,9 \\
+        Fila média do caixa (pedidos) & 0,089 & 0,159 & 0,083 & 0,002 & 0,008 \\
+        Pedidos atendidos por replicação & 56,4 & 59,3 & 56,4 & 56,4 & 59,3 \\
+        Utilização média do balcão & 0,471 & 0,331 & 0,471 & 0,471 & 0,331 \\
+        Utilização da tostadeira & 0,106 & 0,112 & 0,145 & 0,106 & 0,112 \\
+        Utilização média do caixa & 0,313 & 0,329 & 0,313 & 0,157 & 0,165 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+A Figura~\ref{fig:leadtime} compara o lead time dos cenários com os intervalos de confiança representados por barras de erro.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{FIGURAS/lead_time_ic95.png}
+    \caption{Lead time médio do pedido por cenário, com IC de 95\% (30 replicações por cenário).}
+    \label{fig:leadtime}
+\end{figure}
+
+A Figura~\ref{fig:fila} mostra a evolução da fila do balcão ao longo de uma replicação, desenhada em degraus a partir dos instantes exatos de cada mudança de estado. Foi escolhida a replicação com mais desistências no cenário 1 (replicação 2), comparada ao cenário 2 com as mesmas chegadas. No cenário 1 a fila ultrapassa o limite de cinco lanches diversas vezes durante o período de chegadas, gerando dez desistências; com três funcionários, a fila esvazia mais rápido e ocorrem apenas duas. Após os 90 minutos não há novas chegadas e a fila zera em poucos minutos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{FIGURAS/fila_balcao_degraus.png}
+    \caption{Evolução da fila do balcão em degraus, cenários 1 e 2, replicação 2.}
+    \label{fig:fila}
+\end{figure}
+
+\subsection{Análise do Cenário 1}
+No cenário de referência, o lead time médio foi de 306,0 segundos, com IC de 95\% entre 292,9 e 319,1 segundos. O intervalo contém o valor de 300 segundos; portanto, não é possível afirmar que a meta de cinco minutos para o tempo total é atendida. O P90 de 481,7 segundos indica que um em cada dez clientes permanece mais de oito minutos no sistema.
+
+A espera média na fila do balcão foi de 109,6 segundos por lanche, com IC entre 98,1 e 121,1 segundos, e a fila média foi de 0,96 lanche. Ocorreram, em média, 3,43 desistências por replicação (5,4\% dos clientes), acima da meta de um cliente por replicação. O balcão é o recurso mais utilizado (0,471), seguido pelo caixa (0,313) e pela tostadeira (0,106).
+
+\subsection{Análise do Cenário 2}
+O terceiro funcionário no balcão reduziu a espera no balcão de 109,6 para 34,7 segundos, uma redução de 68,4\%, com intervalos não sobrepostos. As desistências caíram de 3,43 para 0,53 cliente por replicação (redução de 84,5\%, diferença conclusiva), atendendo à meta. O lead time caiu de 306,0 para 239,7 segundos ($-21{,}7\%$, conclusivo), abaixo da meta de 300 segundos com todo o intervalo de confiança.
+
+Como efeito colateral, a espera no caixa aumentou de 13,9 para 23,6 segundos (+70\%, conclusivo): o balcão mais rápido envia pedidos ao caixa com menor espaçamento, transferindo parte da espera para a etapa seguinte. A vazão subiu de 22,6 para 23,7 pedidos por hora, diferença inconclusiva, pois os ICs se sobrepõem; o pequeno aumento decorre apenas das desistências evitadas.
+
+\subsection{Análise do Cenário 3}
+Com 75\% dos pedidos tostados, a utilização da tostadeira passou de 0,106 para 0,145 e a espera na sua fila, de 2,3 para 3,5 segundos. O lead time passou de 306,0 para 312,4 segundos, aumento de 2,1\%, com intervalos sobrepostos. Pelo critério da disciplina, a diferença é inconclusiva e, de qualquer modo, muito inferior aos 20\% definidos na terceira pergunta. Os indicadores do balcão e as desistências são idênticos aos do cenário 1, pois a tostagem ocorre depois da liberação do funcionário.
+
+\subsection{Análise do Cenário 4}
+O segundo caixa reduziu a espera no caixa de 13,9 para 0,4 segundo (conclusivo) e a utilização média de cada caixa para 0,157. Entretanto, o lead time passou de 306,0 para 292,5 segundos ($-4{,}4\%$), com intervalos sobrepostos; a diferença não é conclusiva pelo critério da disciplina. A análise pareada complementar, possível graças às sementes comuns, estima uma redução de 13,5 segundos (IC entre 10,8 e 16,2 segundos), ou seja, um ganho real porém pequeno. O caixa não é o gargalo: a maior parcela do lead time está na espera do balcão, que permanece igual ao cenário 1, assim como as desistências.
+
+\subsection{Análise do Cenário 5}
+A combinação de três funcionários no balcão e dois caixas apresentou o menor lead time, 217,2 segundos (IC entre 210,5 e 223,9 segundos), com intervalo separado de todos os demais cenários. Em relação ao cenário 1, a redução é de 29,0\%; em relação ao cenário 2, de 9,4\%. O P90 caiu para 319,0 segundos.
+
+A espera no caixa foi de 1,1 segundo, eliminando o aumento observado no cenário 2 (23,6 segundos). A espera no balcão (34,7 segundos) e as desistências (0,53 por replicação) são idênticas às do cenário 2, mostrando que o ganho no caixa não prejudica o balcão.
+
+\subsection{Pedidos com múltiplos lanches}
+A espera de reunião (tempo em que os lanches prontos aguardam os demais lanches do mesmo pedido) foi de 20,6 segundos por pedido com dois funcionários e de 10,0 segundos com três. Essa espera não ocupa nenhum recurso, mas compõe o lead time. Pedidos maiores são mais lentos: no cenário 1, o lead time médio foi de 293,7 segundos para pedidos de um lanche, 325,0 para dois e 387,4 para três lanches (valores agregados das 30 replicações).
+
+\subsection{Verificação de consistência pela Lei de Little}
+Como verificação complementar, a fila do balcão foi comparada com a Lei de Little \cite{little1961}, $L_q = \lambda W_q$. Considerando todo o horizonte de 9.000 segundos, no qual o sistema começa e termina vazio, a taxa média de lanches no cenário 1 é $\lambda = 77{,}6 / 9.000 \approx 0{,}00862$ lanche por segundo. Assim:
+\[
+L_q \approx 0{,}00862 \times 109{,}6 \approx 0{,}945 \text{ lanche}
+\]
+
+O modelo registrou 0,960 lanche. Para o cenário 2, $\lambda = 81{,}7 / 9.000 \approx 0{,}00907$ e $L_q \approx 0{,}00907 \times 34{,}7 \approx 0{,}315$, contra 0,326 registrado. As pequenas diferenças decorrem de a tabela apresentar médias de razões entre replicações, e não a razão das médias.
+
+\subsection{Respostas às perguntas do estudo}
+A Tabela~\ref{tab:perguntas} sintetiza as respostas obtidas.
+
+\begin{table}[H]
+    \centering
+    \caption{Respostas às perguntas do estudo.}
+    \label{tab:perguntas}
+    \small
+    \begin{tabularx}{\textwidth}{c X X c}
+        \toprule
+        \textbf{Pergunta} &
+        \textbf{Resultado observado} &
+        \textbf{Critério} &
+        \textbf{Resposta} \\
+        \midrule
+        1 &
+        Espera no balcão de 109,6 s; IC 95\% entre 98,1 e 121,1 s &
+        Espera $< 300$ s &
+        Sim \\
+
+        2 &
+        Redução de 68,4\%, de 109,6 para 34,7 s; ICs separados &
+        Redução mínima de 40\% &
+        Sim \\
+
+        3 &
+        Lead time de 306,0 para 312,4 s (+2,1\%); ICs sobrepostos &
+        Aumento superior a 20\% &
+        Não \\
+
+        4 &
+        Lead time de 306,0 para 292,5 s ($-4{,}4\%$); ICs sobrepostos &
+        Lead time menor que C1 &
+        Inconclusivo \\
+
+        5 &
+        Caixa de 23,6 para 1,1 s; lead time de 239,7 para 217,2 s; ambos conclusivos; balcão inalterado &
+        Espera no caixa próxima à de C1, sem perda no balcão &
+        Sim \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

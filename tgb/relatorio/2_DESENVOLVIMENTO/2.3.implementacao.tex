@@ -1,0 +1,247 @@
+\section{Implementação}
+
+\subsection{Ferramentas e organização}
+
+O analisador foi implementado com Flex~\cite{flex} e Bison~\cite{bison}, nas versões 2.6.4 e 3.8.2, as mesmas disponíveis no Google Colab. Os arquivos estão organizados em \texttt{fonte/}, com \texttt{lexico.l} e \texttt{sintatico.y}; \texttt{build/}, com os arquivos gerados e o executável; e \texttt{testes/}, com os programas em Trilha. O notebook executa, em ordem:
+
+\begin{lstlisting}
+!apt-get -qq install -y flex bison gcc
+!bison -d -Wall -Werror -Wcounterexamples \
+       -o build/sintatico.tab.c \
+       fonte/sintatico.y && \
+ flex -o build/lex.yy.c fonte/lexico.l && \
+ gcc -std=gnu11 -Wall -Wextra -o build/trilha \
+     build/sintatico.tab.c build/lex.yy.c
+\end{lstlisting}
+
+As opções \texttt{-Werror} e \texttt{-Wcounterexamples} fazem a geração parar diante de avisos e detalham eventuais conflitos. A opção \texttt{-d} faz o Bison gerar o cabeçalho \texttt{sintatico.tab.h}, com os códigos dos tokens e o tipo do valor semântico. O analisador léxico inclui esse cabeçalho, de modo que os dois analisadores compartilham uma única definição dos tokens. O executável recebe o arquivo-fonte como argumento; com a opção \texttt{-t}, imprime também a sequência de tokens, como no TGA. O código de saída é 0 para um programa válido e 1 quando há qualquer erro.
+
+\subsection{Integração entre o analisador léxico e o sintático}
+
+No TGA, cada regra do Flex imprimia o token reconhecido. No GB, cada regra devolve o token ao analisador sintático, que chama \texttt{yylex()} sempre que precisa de um novo símbolo. Os valores semânticos são declarados no Bison:
+
+\begin{lstlisting}
+%union {
+    int ival;       /* literal inteiro ou codigo de TipoDado */
+    double fval;    /* literal fracionario */
+    char *sval;     /* lexema de identificador (alocado pelo lexico) */
+    const char *operador;
+    No *no;
+    Lista lista;
+}
+\end{lstlisting}
+
+Os campos \texttt{no} e \texttt{lista} transportam, respectivamente, um nó da AST e uma lista de nós; \texttt{operador} identifica a comparação. Os tipos \texttt{No} e \texttt{Lista} são declarados em \texttt{\%code requires}, para também estarem disponíveis no cabeçalho compartilhado.
+
+As regras do Flex preenchem \texttt{yylval} antes de devolver o token. Todas devolvem o token pela macro \texttt{RETORNAR}, que registra a linha e o lexema do último token entregue ao parser, usados nas mensagens de erro:
+
+\begin{lstlisting}
+"int"     { yylval.ival = TIPO_INT; RETORNAR(TIPO, "TIPO"); }
+{LETRA}({LETRA}|{DIGITO})* {
+              yylval.sval = copiar_lexema();
+              RETORNAR(ID, "ID"); }
+{DIGITO}+"."{DIGITO}+ {
+    errno = 0;
+    yylval.fval = strtod(yytext, NULL);
+    if (errno == ERANGE || !isfinite(yylval.fval)) {
+        erro_lexico("literal fracionario fora do intervalo representavel");
+        yylval.fval = 0.0;
+    }
+    RETORNAR(NUM_FLOAT, "NUM_FLOAT");
+}
+\end{lstlisting}
+
+A conversão de literais usa \texttt{strtol} e \texttt{strtod}, com verificação de intervalo, em vez de aceitar silenciosamente um valor não representável. O tipo \texttt{float} da linguagem é armazenado em um \texttt{double} do C. A macro \texttt{YY\_USER\_ACTION} preenche \texttt{yylloc} a cada reconhecimento, permitindo que o Bison preserve a linha de cada construção.
+
+As palavras reservadas continuam declaradas antes da regra de identificadores. Como no TGA, o empate de comprimento entre \texttt{int} e \texttt{ID} é resolvido pela regra declarada primeiro, e o maior casamento garante que \texttt{int2} seja um identificador. O mesmo princípio faz com que \texttt{>=} seja reconhecido como um único token, e não como \texttt{>} seguido de \texttt{=}.
+
+\subsection{Erros léxicos}
+
+Os erros léxicos são impressos no momento em que ocorrem, com o número da linha, e contabilizados. Duas regras novas tratam casos que, no TGA, geravam um erro por caractere: lexemas iniciados por dígito, como \texttt{2contador}, e lexemas com letras acentuadas, como \texttt{ação}. Ambas geram um único erro para o lexema inteiro e o entregam ao parser como \texttt{ID}, para que um erro léxico não provoque um erro sintático artificial logo em seguida. Os demais caracteres inválidos continuam a cair na regra coringa, declarada por último, e são descartados.
+
+\begin{lstlisting}
+[Trilha] Erro lexico na linha 1: identificador nao pode
+         comecar com digito '2contador'.
+[Trilha] Erro lexico na linha 3: caractere invalido '$'.
+\end{lstlisting}
+
+\subsection{Erros sintáticos}
+\label{sec:erros-sintaticos}
+
+As mensagens de erro sintático são produzidas pela função
+\texttt{yyreport\_syntax\_error}, habilitada por \texttt{\%define parse.error custom}. Ela informa a linha, o lexema encontrado e os tokens que eram esperados naquele ponto, em português. A opção \texttt{\%define parse.lac full} ativa a correção por \textit{lookahead}, que torna exata a lista de tokens esperados; sem ela, as reduções padrão do LALR podem omitir alternativas válidas~\cite{bison}.
+
+Como o ponto e vírgula ausente só é percebido no token seguinte, que em geral está na linha de baixo, a mensagem inclui uma dica quando \texttt{';'} é um dos tokens esperados e o token inesperado está em uma linha posterior à do token anterior:
+
+\begin{lstlisting}
+[Trilha] Erro sintatico na linha 3: 'b' inesperado; esperado
+         '+' ou '-' ou '*' ou '/' ou ';'.
+        Dica: verifique se falta ';' no fim da linha 2.
+\end{lstlisting}
+
+Para reportar mais de um erro na mesma execução, o analisador usa recuperação em modo pânico, com o token especial \texttt{error} do Bison em três pontos de sincronização:
+
+\begin{lstlisting}
+<comando>     ::= error ';'
+<condicional> ::= IF error <bloco> <senao>
+<caso>        ::= CASE error ':' <comandos> <encerramento>
+\end{lstlisting}
+
+A primeira regra descarta tokens até o próximo ponto e vírgula. As outras duas foram acrescentadas depois dos testes: com sincronização apenas no ponto e vírgula, um erro no cabeçalho do \texttt{if}, como em \texttt{if a > b \{ a = 1; \}}, descartava tokens até o \texttt{;} de dentro do bloco, e o \texttt{\}} seguinte era acusado como um segundo erro, que não existia. Com a sincronização na abertura do bloco e no \texttt{:} do caso, cada erro real é reportado uma única vez.
+
+\subsection{Verificação semântica}
+\label{sec:semantica}
+
+A análise semântica verifica restrições da linguagem que não são garantidas
+apenas pelo reconhecimento da gramática, como a vinculação entre nomes e
+declarações e a compatibilidade dos tipos. Para isso, utiliza as informações
+da árvore sintática e da tabela de símbolos~\cite{aho2007,appel1998}.
+
+A análise semântica da linguagem Trilha utiliza uma tabela de símbolos e uma
+árvore sintática abstrata (AST). As ações do Bison constroem a árvore durante
+as reduções, usando os valores semânticos das partes reconhecidas~\cite{bison}. Se as análises léxica e sintática terminarem sem erros, um percurso
+na ordem textual registra as declarações e verifica os usos e os tipos.
+Essa organização evita diagnósticos semânticos sobre fragmentos descartados
+pela recuperação sintática.
+
+\subsubsection{Tabela de símbolos e declarações}
+
+Uma tabela de símbolos mantém a associação entre identificadores e as
+informações de suas declarações, permitindo consultar esses dados durante
+a análise semântica. Esse papel é apresentado por Appel na discussão das
+tabelas de símbolos e dos ambientes de tipos~\cite{appel1998}.
+
+A tabela é um vetor redimensionável que associa a cada nome seu tipo,
+\texttt{int} ou \texttt{float}, e a linha da declaração. As consultas comparam
+os nomes, com custo linear no número de variáveis. O escopo é global e único;
+declarações só aparecem no nível do programa, podendo se intercalar com comandos.
+Não há registro antecipado de todas as declarações: cada uso precisa encontrar
+uma entrada já inserida no percurso. Assim, uma declaração posterior não torna
+válido um uso anterior.
+
+São verificados o destino das atribuições e os identificadores das expressões,
+condições e seletores. Todos os ramos são examinados, independentemente de sua
+execução hipotética. Redeclarações são rejeitadas mesmo quando repetem o tipo
+ou aparecem na mesma lista, como em \texttt{int a, a;}. A mensagem informa a
+linha da ocorrência e a da primeira declaração, cuja entrada é preservada.
+Não se verifica inicialização: essa propriedade é distinta de declaração e
+fica fora do escopo mínimo adotado.
+
+\subsubsection{Tipos e compatibilidade}
+
+A verificação de tipos confere se os operandos e as atribuições obedecem
+às regras de compatibilidade definidas pela linguagem. Conversões implícitas
+podem ser introduzidas na representação intermediária quando essas regras
+permitem combinar tipos distintos~\cite{aho2007}. Na linguagem Trilha,
+adotam-se as regras descritas a seguir.
+
+Literais e identificadores determinam os tipos das folhas. O menos unário
+conserva o tipo do operando. Operações entre inteiros produzem \texttt{int};
+operações com pelo menos um operando \texttt{float} promovem o operando inteiro
+e produzem \texttt{float}. A divisão de inteiros é inteira, com truncamento
+em direção a zero. Em uma atribuição a \texttt{float}, a conversão do resultado
+de \texttt{3 / 2} acontece depois da divisão; para divisão fracionária, deve-se
+usar, por exemplo, \texttt{3 / 2.0}.
+
+\begin{table}[ht]
+\centering
+\caption{Compatibilidade de tipos nas atribuições.}
+\label{tab:tipos-atribuicao}
+\begin{tabular}{lll}
+\toprule
+\textbf{Destino} & \textbf{Expressão} & \textbf{Resultado} \\
+\midrule
+\texttt{int} & \texttt{int} & Aceita \\
+\texttt{float} & \texttt{float} & Aceita \\
+\texttt{float} & \texttt{int} & Aceita com promoção \\
+\texttt{int} & \texttt{float} & Erro semântico \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A conversão de \texttt{float} para \texttt{int} é rejeitada inclusive para
+\texttt{2.0}, pois a regra depende do tipo. Comparações promovem operandos
+mistos e produzem o tipo interno \texttt{bool}, que não é declarável na
+linguagem. O \texttt{switch} exige seletor inteiro e rótulos distintos dentro
+da mesma seleção; seleções separadas ou aninhadas podem repetir valores.
+
+\subsubsection{Mensagens e linhas}
+
+O mecanismo de localização do Bison~\cite{bison}, habilitado pela diretiva \texttt{\%locations}, e o preenchimento de \texttt{yylloc} no Flex
+permitem que cada ação registre a linha de seu símbolo com referências como
+\texttt{@1.first\_line}. Isso mantém a localização correta mesmo quando a
+construção ocupa várias linhas ou o parser já leu um token posterior.
+O tipo interno \texttt{TIPO\_ERRO} é propagado por expressões inválidas para
+evitar incompatibilidades em cascata, sem impedir a detecção de erros independentes.
+
+\subsection{Tradução dirigida por sintaxe}
+\label{sec:traducao}
+
+Na tradução dirigida por sintaxe, as produções da gramática são associadas
+a regras ou ações semânticas que calculam atributos e constroem a
+representação resultante~\cite{aho2007}. A AST preserva as construções
+relevantes do programa e omite detalhes usados apenas no reconhecimento,
+servindo de interface entre a análise sintática e as etapas
+seguintes~\cite{appel1998}.
+
+A tradução escolhida é uma AST tipada e impressa, alternativa prevista no
+enunciado. As ações do arquivo \texttt{.y} constroem folhas, listas e nós para
+declarações, atribuições, operações, condicionais e seleções. Em uma redução
+de soma, os atributos dos operandos são reunidos da seguinte forma:
+
+\begin{lstlisting}
+expressao: expressao MAIS expressao
+  { $$ = operacao(N_BINARIO, "+",
+                  $1, $3, @2.first_line); }
+\end{lstlisting}
+
+Os atributos \texttt{\$1} e \texttt{\$3} contêm as subárvores dos operandos; \texttt{\$\$} recebe o nó resultante. A referência \texttt{@2.first\_line} registra a linha do operador. O ponteiro para o nó resultante funciona como um atributo sintetizado:
+é calculado a partir dos atributos dos filhos e associado ao não terminal
+da produção~\cite{aho2007}. Dessa forma, a tradução é construída pelas ações
+das próprias produções.
+
+A ordem das reduções respeita as precedências e a associatividade adotadas na gramática.
+Logo, em \texttt{10 + 5 * 2}, a multiplicação aparece como filha direita da
+soma. Em \texttt{a - b - c}, a subtração externa contém \texttt{a - b} como
+filho esquerdo. Parênteses devolvem a subárvore já agrupada. A análise semântica
+anota os tipos e insere nós de conversão de \texttt{int} para \texttt{float}.
+
+Para a atribuição da linha 3 do programa \texttt{v5\_semantica\_ast.tri}, o trecho impresso é:
+
+\begin{lstlisting}[style=saida]
+  ATRIBUICAO [linha 3]
+    ID a : int [linha 3]
+    BINARIO + : int [linha 3]
+      INT 10 : int [linha 3]
+      BINARIO * : int [linha 3]
+        INT 5 : int [linha 3]
+        INT 2 : int [linha 3]
+\end{lstlisting}
+
+\subsubsection{Condicionais e seleções}
+
+O nó \texttt{IF} preserva condição, bloco verdadeiro e ramo alternativo
+opcional; um \texttt{else if} corresponde a outro \texttt{IF} nesse ramo.
+Blocos vazios são representados. O nó \texttt{SWITCH} preserva seletor,
+casos na ordem original, listas de valores, comandos, \texttt{break} e
+\texttt{default} opcionais. A ausência de \texttt{break} indica continuidade
+no próximo caso, ou encerramento da seleção se não houver sucessor,
+preservando casos empilhados e múltiplos. A AST representa o
+programa, sem executá-lo ou gerar código de máquina.
+
+\subsubsection{Emissão e gerenciamento de memória}
+
+Tabela e AST só são impressas na ausência de erros, com código de saída \texttt{0}.
+Entradas com erro retornam \texttt{1} e não emitem tradução. Uma lista de
+alocações permite liberar todos os nós, inclusive os abandonados na recuperação;
+lexemas ainda não transferidos são liberados pelo \texttt{\%destructor} do Bison.
+
+\subsection{Limitações conhecidas}
+\label{sec:limites}
+
+Um caractere inválido no meio de uma expressão pode gerar também um erro sintático, já que, depois de descartado, a expressão fica incompleta: em \texttt{x = 3.5 \$ 2;}, o \texttt{\$} é um erro léxico e o \texttt{2} passa a ser inesperado. Depois de uma recuperação que desempilha um \texttt{switch} inteiro, um \texttt{\}} ausente no fim do arquivo pode não ser reportado. Por fim, \texttt{double z;} é acusado como ``\texttt{'z'} inesperado; esperado \texttt{'='}'': como \texttt{double} não é palavra reservada, o analisador o interpreta como o início de uma atribuição. A mensagem é correta, mas pode surpreender quem espera um erro de tipo desconhecido.
+
+
+A verificação semântica não realiza análise de inicialização: uma variável declarada pode ser usada sem que tenha recebido uma atribuição anterior. Também não há execução do programa, otimização, checagem de divisão por zero ou detecção de overflow nas operações. A verificação de intervalo do léxico se aplica aos literais, não ao resultado de cálculos.
+
+A AST possui um limite operacional de 256 níveis, conferido por percurso iterativo antes da análise semântica e, em programas semanticamente válidos, novamente depois da inserção das conversões. Quando o limite é excedido, o analisador informa a linha, retorna código \texttt{1} e não imprime a tradução. Listas de comandos no mesmo nível não aumentam a profundidade. Esse limite pertence à implementação, sem introduzir uma nova produção na gramática.

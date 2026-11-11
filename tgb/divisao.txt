@@ -1,0 +1,16 @@
+Escopo
+Pessoa 1 (você): linguagem, léxico e sintático: Nome da linguagem, palavras reservadas e símbolos. Evoluir o .l do GA
+(literais, operadores, novas palavras, \r). Gramática completa no .y (declarações, if/else, switch, expressões,
+relacionais). Precedência e associatividade (%left). Tratar o else pendente. Erros sintáticos com linha (yyerror).
+Documento da gramática.
+Pessoa 2: semântica e tradução: Tabela de símbolos com tipo. Verificar variável declarada antes do uso, redeclaração e
+compatibilidade de tipos na atribuição, com mensagens e linha. Escrever a tradução dirigida (código de três endereços
+ ou AST) nas ações do .y.
+Pessoa 3: testes, notebook e entrega: No mínimo 4 programas válidos e 4 inválidos (sintáticos e semânticos) com as
+saídas comentadas. Notebook final rodando no Colab sem ajustes. Vídeo MP4 de até 1 minuto. Montar o relatório no
+template, com a declaração de IA. Roteiro da apresentação.
+────────────────────────────────────────
+Seções do relatório
+Pessoa 1 (você): linguagem, léxico e sintático: Especificação, gramática, conflitos
+Pessoa 2: semântica e tradução: Semântica, tradução
+Pessoa 3: testes, notebook e entrega: Testes, análise, considerações

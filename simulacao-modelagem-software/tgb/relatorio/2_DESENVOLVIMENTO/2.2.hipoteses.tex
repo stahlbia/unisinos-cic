@@ -1,0 +1,95 @@
+\subsection{Dados de Entrada e Distribuições de Probabilidade} 
+Os dados de entrada foram registrados na planilha que acompanha o projeto. Conforme documentado na aba de fontes da planilha, foram utilizados dados sintéticos, gerados por amostragem de Monte Carlo com a biblioteca NumPy e semente aleatória fixa igual a 42. O uso de uma semente fixa permite reproduzir os dados utilizados no desenvolvimento. 
+
+A planilha contém 30 registros sintéticos para cada atividade de atendimento. Para as chegadas, foram gerados 30 horários, dos quais foram obtidos 29 intervalos entre chegadas. Na base sintética do Grau A, a decisão de rota foi baseada em uma contagem de 150 pedidos, sendo 82 tostados e 68 não tostados, correspondendo a uma proporção aproximada de 54,7\%, arredondada para 55\% no modelo. 
+
+Os parâmetros utilizados para gerar os dados foram definidos pelas autoras a partir de sua experiência como usuárias frequentes do estabelecimento e da observação do funcionamento geral do processo no horário de pico. Os valores foram documentados de forma explícita para possibilitar sua substituição futura por dados coletados diretamente no local. 
+
+Após uma primeira chegada determinística no instante zero, preservada do modelo-base, os intervalos entre as chegadas sucessivas seguem uma distribuição exponencial com média de 90 segundos. Essa hipótese corresponde a uma taxa de 40 clientes por hora durante a janela de demanda. A primeira chegada não é sorteada pela distribuição exponencial. 
+
+Os tempos de montagem, tostagem e pagamento foram representados por distribuições triangulares. Essa distribuição foi adotada por permitir a representação de processos limitados por um valor mínimo e um valor máximo, além de incorporar um valor mais provável. Ela é apropriada quando existem estimativas operacionais, mas ainda não há uma base extensa de observações reais \cite{law2015}. 
+
+A Tabela~\ref{tab:entradas} apresenta os parâmetros efetivamente utilizados nos arquivos do JaamSim. 
+
+\begin{table}[H]
+    \centering
+    \caption{Distribuições preservadas do modelo-base.}
+    \label{tab:entradas}
+    \small
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Variável} & \textbf{Distribuição} & \textbf{Parâmetros} \\
+        \midrule
+        Intervalo entre chegadas & Exponencial & Média de 90 s \\
+        Tostagem & Triangular & Mínimo de 20 s, moda de 30 s e máximo de 45 s \\
+        Pagamento no caixa & Triangular & Mínimo de 18 s, moda de 38 s e máximo de 95 s \\
+        Necessidade de tostagem & Discreta & 55\% tostados e 45\% diretos; no cenário 3, 75\% e 25\%, respectivamente \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Na ampliação para o Grau B, a montagem passou a depender do atributo \texttt{TipoPedido}, definido uma única vez para cada cliente. Os valores 1, 2 e 3 representam, respectivamente, pedidos simples, tradicionais e complexos. Essa classificação expressa a complexidade da preparação e não a quantidade de sanduíches, que é representada por um atributo próprio, \texttt{QuantidadeLanches}, descrito na Seção~\ref{sec:pedidos}. As probabilidades e os parâmetros da Tabela~\ref{tab:tipos-pedido} são premissas de modelagem definidas para o Grau B, iguais nos cinco cenários. Não resultam de uma coleta de pedidos reais nem de um ajuste estatístico aos dados da planilha do Grau A.
+
+\begin{table}[H]
+    \centering
+    \caption{Tipo de pedido e distribuição triangular do tempo de montagem.}
+    \label{tab:tipos-pedido}
+    \small
+    \begin{tabular}{l c c c c}
+        \toprule
+        \textbf{Tipo de pedido} & \textbf{Probabilidade} & \textbf{Mínimo (s)} & \textbf{Moda (s)} & \textbf{Máximo (s)} \\
+        \midrule
+        Simples (1) & 40\% & 45 & 70 & 110 \\
+        Tradicional (2) & 45\% & 75 & 110 & 160 \\
+        Complexo (3) & 15\% & 120 & 170 & 240 \\
+        \bottomrule
+    \end{tabular}
+\end{table} 
+
+O tempo de montagem é sorteado pela distribuição correspondente ao tipo atribuído ao cliente e armazenado em \texttt{TempoMontagem}. Todos os funcionários do balcão utilizam esse valor como duração do serviço de cada lanche do pedido, sem realizar um novo sorteio no início do atendimento. A média teórica da montagem passou a ser de 108,25 segundos por lanche, frente a 121,67 segundos na distribuição única do Grau A. A classificação é independente da decisão probabilística de tostagem. Quando o pedido necessita de aquecimento, o tempo da tostagem é acrescentado em uma etapa separada, depois que o funcionário do balcão já foi liberado. 
+
+A planilha também apresenta estimativas agregadas para pedidos tostados. Esses valores não foram utilizados diretamente na versão final do modelo, pois sua utilização em conjunto com a etapa separada da tostadeira provocaria a duplicação do tempo de aquecimento. 
+
+\subsection{Decisão condicional, atributos e registro de desistências}
+No JaamSim, os objetos \texttt{Assign} permitem atribuir valores às entidades, enquanto os objetos \texttt{Branch} encaminham o fluxo conforme uma escolha probabilística ou uma expressão condicional \cite{jaamsimmanual2021}. Nesta implementação, o instante de chegada é registrado em \texttt{HoraChegada}, o tipo, a quantidade de lanches e o identificador \texttt{ClienteID} são sorteados ou atribuídos em \texttt{ClassificaPedido} e a duração da montagem é definida em \texttt{SorteiaMontagem}. O tipo e o tempo são atribuídos inclusive aos clientes que posteriormente desistem, embora esses clientes não executem o serviço.
+
+A decisão condicional é realizada em \texttt{DecisaoDesistencia}, antes da entrada na \texttt{FilaBalcao}. Seja $q_i$ o número de lanches efetivamente aguardando na fila do balcão imediatamente antes da decisão do cliente $i$. Como a fila contém lanches, e não clientes, um pedido de três sanduíches ocupa três posições. A regra adotada é:
+\[
+\text{decisão}_i =
+\begin{cases}
+\text{ingressar na fila}, & 0 \leq q_i \leq 5,\\
+\text{desistir imediatamente}, & q_i \geq 6.
+\end{cases}
+\]
+
+O valor consultado é a saída \texttt{QueueLength} da fila. Os lanches em montagem nos balcões não participam dessa contagem. Como um cliente que encontra cinco lanches aguardando ainda pode ingressar, com todos os seus lanches, a fila pode ultrapassar seis lanches; nas replicações, o máximo médio por replicação foi de 7,2 lanches no cenário 1. O limite não representa uma restrição ao comprimento posterior da fila.
+
+Esse comportamento corresponde à desistência antes do ingresso na fila, denominada \textit{balking} na literatura de filas \cite{decani1962}. O limite de seis lanches é uma premissa específica deste estudo. Uma vez admitido, o cliente permanece no fluxo até concluir o atendimento, sem abandono posterior por tempo de espera.
+
+A contagem nativa de entidades recebidas em \texttt{SaidaDesistencia} é utilizada pelo indicador \texttt{TotalDesistencias} e reiniciada a cada replicação. Assim, a perda de clientes é registrada separadamente da quantidade atendida, sem ocupar os recursos de montagem, tostagem ou pagamento.
+
+Para um cliente que conclui o pagamento, o tempo de permanência, ou \textit{lead time}, é calculado pela diferença entre o instante de conclusão e o valor original de \texttt{HoraChegada}. O indicador inclui as esperas nas filas e os tempos de montagem, tostagem, quando aplicável, e pagamento. A coleta ocorre em \texttt{EstatSistema}, somente após o caixa. Dessa forma, a saída imediata dos desistentes não reduz artificialmente o tempo médio dos clientes atendidos.
+
+A conservação dos pedidos é verificada por replicação mediante a relação:
+\[
+N_g = N_a + N_d + N_r,
+\]
+em que $N_g$ representa os clientes gerados, $N_a$ os atendidos, $N_d$ os desistentes e $N_r$ os remanescentes. Além desse balanço, o modelo mede diretamente a ocupação em dois níveis: os lanches ainda no sistema, somando a fila do balcão, os lanches em montagem e a fila de reunião, e os pedidos em pagamento, somando as filas e os servidores da tostadeira e do caixa. Os registros individuais de cada chegada, desistência, lanche montado, pedido reunido e pedido atendido permitem conferir o balanço de forma independente, sem definir os remanescentes apenas por diferença entre entradas e saídas.
+
+Na representação de pedidos múltiplos, descrita na Seção~\ref{sec:pedidos}, o cliente permanece como proprietário do atributo \texttt{TipoPedido}. Todos os sanduíches de um mesmo pedido herdam essa classificação, sem novos sorteios de complexidade por item. A desistência é avaliada antes da criação dos itens, e o pagamento, a contagem de atendidos e o \textit{lead time} são registrados uma única vez por cliente.
+
+\subsection{Hipóteses Adotadas} 
+Para manter a complexidade do modelo compatível com o escopo do trabalho, foram adotadas as seguintes hipóteses: 
+
+\begin{enumerate}[leftmargin=*] 
+    \item Os clientes e os lanches são atendidos por ordem de chegada, sem prioridade entre eles. 
+    \item O cliente desiste imediatamente quando encontra seis ou mais lanches aguardando no balcão. Não há abandono depois do ingresso na fila, e os lanches em montagem não integram a condição de desistência. 
+    \item Os recursos permanecem disponíveis durante toda a janela analisada, exceto nos períodos em que estão ocupados processando uma entidade. 
+    \item No cenário atual, existem dois funcionários atuando em paralelo no balcão, uma tostadeira e um caixa. A tostadeira e o caixa possuem capacidade unitária. 
+    \item Depois que o funcionário encaminha o pedido à tostadeira, ele é liberado para iniciar a montagem de outro pedido. O tempo do funcionário não permanece ocupado durante o ciclo do equipamento. 
+    \item Ao final da tostagem, o lanche é considerado embalado e segue diretamente para a fila do caixa. Não existe uma nova etapa de montagem ou finalização depois da tostagem. 
+    \item Não são considerados bloqueios entre as etapas. Portanto, a indisponibilidade da tostadeira ou do caixa não impede que o balcão finalize um atendimento e receba outro cliente. 
+    \item O modelo diferencia pedidos pela complexidade de montagem, com as categorias simples, tradicional e complexa, e pela quantidade de sanduíches, de um a três. Todos os lanches de um pedido têm o mesmo tempo de montagem e podem ser montados simultaneamente por funcionários diferentes. O pedido só segue para a tostagem e o pagamento quando todos os seus lanches estão prontos, e essas etapas ocorrem uma única vez por pedido. Não são modelados separadamente ingredientes específicos ou formas de pagamento. 
+    \item Não são representadas panes, falta de ingredientes, erros no pedido, pagamentos recusados, retrabalho, pausas dos funcionários ou outras situações excepcionais. 
+    \item O sistema inicia vazio imediatamente antes da primeira chegada, no instante zero. Novas entidades são geradas somente em $0 \leq t < 5.400$ s, e o atendimento permanece ativo até 9.000 s. O encerramento das chegadas é controlado por uma série temporal e um limiar imediato associado ao gerador, não pelo limite \texttt{MaxNumber}. São realizadas 30 replicações por cenário, sem período de aquecimento. 
+\end{enumerate}

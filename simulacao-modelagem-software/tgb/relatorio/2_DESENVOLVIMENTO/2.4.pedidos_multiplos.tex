@@ -1,0 +1,42 @@
+\section{Pedidos com Múltiplos Lanches, Duplicação e Reunião}\label{sec:pedidos}
+Esta seção descreve a representação de pedidos compostos por mais de um sanduíche e o tratamento desses pedidos no modelo. O objetivo é refletir, de forma coerente com o funcionamento do estabelecimento, que um mesmo cliente pode solicitar vários lanches, que esses lanches disputam os mesmos recursos de montagem e que o pagamento ocorre uma única vez por pedido.
+
+\subsection{Representação do pedido e o atributo QuantidadeLanches}
+Cada entidade que chega ao sistema representa um pedido e passou a carregar o atributo \texttt{QuantidadeLanches}, que indica quantos sanduíches compõem aquele pedido. O atributo é sorteado uma única vez, no momento da chegada, por uma distribuição discreta, e permanece associado ao pedido durante todo o percurso. Além dele, cada pedido recebe um identificador único (\texttt{ClienteID}), utilizado posteriormente para reunir os lanches do mesmo cliente.
+
+A Tabela~\ref{tab:qtdlanches} apresenta a distribuição adotada. Os valores são premissas de projeto, definidas no mesmo espírito dos demais dados sintéticos do modelo: a maioria dos pedidos contém um único sanduíche, uma parcela menor contém dois e poucos pedidos contêm três. A média resultante é de aproximadamente $1{,}38$ lanche por pedido.
+
+\begin{table}[H]
+    \centering
+    \caption{Distribuição do número de lanches por pedido.}
+    \label{tab:qtdlanches}
+    \small
+    \begin{tabularx}{\textwidth}{X X c}
+        \toprule
+        \textbf{Atributo} &
+        \textbf{Distribuição} &
+        \textbf{Unidade} \\
+        \midrule
+        QuantidadeLanches &
+        Discreta: $P(1) = 0{,}70$; $P(2) = 0{,}22$; $P(3) = 0{,}08$ &
+        lanches \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+O atributo tem significado efetivo no modelo: ele determina quantas entidades de produção são criadas, influencia a carga sobre os balcões e alimenta os indicadores de itens. O tipo do pedido continua sendo sorteado à parte, e cada lanche herda o tipo do pedido a que pertence, sem sortear uma complexidade independente.
+
+\subsection{Duplicação das entidades de produção}
+Para representar a montagem de vários sanduíches de um mesmo pedido, o modelo utiliza o objeto \texttt{Duplicate} do JaamSim \cite{jaamsim}. Após a decisão de desistência, que é avaliada uma única vez e antes de qualquer duplicação, o pedido que permanece no sistema gera \texttt{QuantidadeLanches} $-\,1$ cópias. A entidade original e as cópias representam, cada uma, um lanche a ser montado e seguem todas para a fila única do balcão.
+
+Cada lanche é montado por um dos funcionários do balcão, ocupando o recurso durante o tempo de montagem correspondente ao tipo do pedido. Dessa forma, um pedido com três lanches ocupa os balcões três vezes mais do que um pedido com um único lanche, o que faz a duplicação respeitar a capacidade instalada: nenhum recurso novo é criado, e os lanches adicionais competem pelos mesmos dois ou três funcionários já existentes. Esse é o fluxo paralelo coerente com o sistema exigido pelo estudo, pois corresponde à produção simultânea de vários sanduíches de um mesmo pedido.
+
+\subsection{Reunião dos lanches antes do pagamento}
+Depois de montados, os lanches de um pedido precisam voltar a formar um único pedido antes do pagamento, pois o cliente paga uma vez só. Essa reunião é feita pelo objeto \texttt{Combine}, que agrupa as entidades pela igualdade do identificador \texttt{ClienteID} e exige a quantidade de lanches do pedido que está à frente da fila de reunião. O \texttt{Combine} devolve uma única entidade por pedido e consome as demais. A entidade devolvida é a primeira da fila de reunião, que pode ser a entidade original ou uma de suas cópias; como todos os lanches de um pedido carregam os mesmos atributos (\texttt{ClienteID}, \texttt{HoraChegada}, \texttt{TipoPedido} e \texttt{QuantidadeLanches}), o instante de chegada e a identidade do pedido são preservados em qualquer caso. Por isso, a verificação dos resultados identifica os pedidos pelo \texttt{ClienteID}, e não pelo nome da entidade. Nas 150 replicações, a verificação confirmou que todo pedido foi reunido exatamente com os seus próprios lanches e somente depois da montagem do último deles. Assim, o pagamento, o tempo total no sistema e a contagem de atendidos são medidos uma vez por pedido, e nunca por lanche.
+
+A espera na fila de reunião é uma espera particular: ela não decorre de um recurso ocupado, mas apenas do fato de o pedido ainda não ter todos os seus lanches prontos. Um pedido só avança quando o seu último lanche é montado; enquanto isso, os lanches já prontos aguardam sem ocupar qualquer servidor. Essa espera é medida explicitamente por um indicador próprio e evidencia um comportamento que nenhum indicador de ocupação registraria.
+
+Para manter a distinção entre pedidos e itens, o modelo mantém dois balanços independentes. No nível do pedido, o número de pedidos ainda no sistema é obtido pela diferença entre os pedidos gerados e a soma dos atendidos com os desistentes, resultado que se anula quando o sistema esvazia. No nível do item, acompanham-se os lanches montados e os lanches ainda em produção ou aguardando reunião. Em nenhum momento um lanche é contado como um cliente.
+
+\subsection{Demonstração visual}
+A animação de cada cenário apresenta o estado do sistema ao longo da rodada. A cena exibe o título do cenário, o relógio da simulação e indicadores em texto, cada um com a sua unidade: o número de pedidos atendidos, o número de desistências, o \textit{lead time} médio, o número de lanches aguardando no balcão, o total de lanches montados e a espera média de reunião. A cena inclui ainda um gráfico de estado em tempo real, com eixos rotulados, que mostra em degraus a quantidade de lanches aguardando montagem e a quantidade de lanches em reunião. Os objetos de duplicação e de reunião têm posição definida na cena, de modo que o novo fluxo de produção e remontagem dos pedidos fique visível durante a execução.

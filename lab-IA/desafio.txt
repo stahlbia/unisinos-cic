@@ -1,0 +1,12 @@
+Ao longo desta disciplina, você desenvolverá um Desafio que consiste na construção de um modelo de deep learning ou agente inteligente aplicado a um problema real de sua escolha.
+
+Contexto:
+No mercado de trabalho, profissionais de IA são constantemente desafiados a identificar problemas que podem ser resolvidos com aprendizado de máquina, selecionar a abordagem adequada, implementar uma solução funcional e comunicar seus resultados de forma clara. Este Desafio simula exatamente esse fluxo de trabalho.
+
+O que você deve entregar:
+Você deverá escolher um problema real (pode ser de visão computacional, processamento de linguagem natural, reinforcement learning ou multimodal) e desenvolver uma solução completa que inclua: definição clara do problema e justificativa da abordagem escolhida; implementação do modelo ou agente com código documentado; experimentação com pelo menos duas variações (diferentes arquiteturas, hiperparâmetros ou técnicas de augmentation); análise crítica dos resultados com métricas apropriadas; e uma breve discussão sobre como o modelo poderia ser colocado em produção.
+
+Formato de entrega:
+Notebook Jupyter (.ipynb) ou repositório GitHub contendo código, documentação e relatório integrado. O relatório deve ter entre 1.500 e 3.000 palavras, excluindo código. Inclua visualizações dos resultados e curvas de aprendizado.
+
+Essa avaliação vale 5,0 pontos da sua nota do Grau B. 

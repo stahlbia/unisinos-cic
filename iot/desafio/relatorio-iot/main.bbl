@@ -1,0 +1,50 @@
+\begin{thebibliography}{}
+
+\bibitem[{Agência Nacional de Vigilância Sanitária (ANVISA)}
+  2020]{anvisa430}
+{Agência Nacional de Vigilância Sanitária (ANVISA)} (2020).
+\newblock Resolução de diretoria colegiada rdc nº 430: Boas práticas de
+  distribuição, armazenagem e de transporte de medicamentos.
+\newblock Diário Oficial da União, Brasília.
+
+\bibitem[{Brasil} 1988]{cf88}
+{Brasil} (1988).
+\newblock Constituição da república federativa do brasil de 1988, art. 196.
+\newblock Senado Federal, Brasília.
+
+\bibitem[{Brasil} 2018]{lgpd}
+{Brasil} (2018).
+\newblock Lei nº 13.709: Lei geral de proteção de dados pessoais (lgpd).
+\newblock Diário Oficial da União, Brasília.
+
+\bibitem[{Brasil, Ministério da Saúde} 2017]{pni}
+{Brasil, Ministério da Saúde} (2017).
+\newblock Manual de rede de frio do programa nacional de imunizações.
+\newblock Secretaria de Vigilância em Saúde, 5. ed., Brasília.
+
+\bibitem[{Eclipse Foundation} 2024]{mosquitto}
+{Eclipse Foundation} (2024).
+\newblock Eclipse {Mosquitto}: An open source {MQTT} broker.
+\newblock \url{https://mosquitto.org}.
+
+\bibitem[{Espressif Systems} 2023]{esp32}
+{Espressif Systems} (2023).
+\newblock {ESP32} series datasheet.
+\newblock Espressif Systems.
+
+\bibitem[{OASIS} 2019]{oasis_mqtt}
+{OASIS} (2019).
+\newblock {MQTT} version 5.0.
+\newblock OASIS Standard.
+
+\bibitem[Prade and Lemos 2025]{aulas}
+Prade, L.~R. and Lemos, J. (2025).
+\newblock Material didático da disciplina de internet das coisas (aulas 1--7).
+\newblock Notas de aula.
+
+\bibitem[{World Health Organization} 2015]{who}
+{World Health Organization} (2015).
+\newblock Immunization in practice: A practical guide for health staff.
+\newblock WHO Press, Geneva.
+
+\end{thebibliography}

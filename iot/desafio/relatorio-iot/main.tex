@@ -1,0 +1,247 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{textcomp}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds}
+
+\definecolor{corA}{HTML}{2A78D6}
+\definecolor{corB}{HTML}{EB6834}
+\definecolor{corGrade}{HTML}{D8D7D0}
+
+\AtBeginDocument{\renewcommand{\refname}{Referências Bibliográficas}}
+
+\sloppy
+
+\addtolength{\textwidth}{2.2cm}
+\addtolength{\oddsidemargin}{-1.1cm}
+\addtolength{\textheight}{3.4cm}
+\addtolength{\topmargin}{-1.6cm}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+
+\title{Monitoramento IoT da Cadeia de Frio em uma Farmácia\\
+Comunitária: sensores, protocolo MQTT e arquitetura\\
+edge/fog/cloud para a conservação de imunobiológicos}
+
+\author{Ana Beatriz Stahl\inst{1}}
+
+\address{Universidade do Vale do Rio dos Sinos (UNISINOS)\\
+São Leopoldo -- RS -- Brazil
+\email{ana.beatriz.stahl@gmail.com}
+}
+
+\begin{document}
+
+\maketitle
+
+\section{Problema e Contexto}\label{sec:problema}
+
+A UBS Santa Luzia, em bairro periférico de uma cidade de médio porte, atende cerca de 4.200 pessoas dependentes do Sistema Único de Saúde. A unidade dispõe de um refrigerador de imunobiológicos e de uma geladeira para insulina, que exigem a manutenção rigorosa da faixa de +2\,\textdegree C a +8\,\textdegree C, conforme a RDC ANVISA 430/2020 \cite{anvisa430} e o Manual de Rede de Frio do PNI \cite{pni}. O controle atual é manual --- duas aferições diárias anotadas em papel ---, o que deixa intervalos de até doze horas sem monitoramento. As principais causas de ruptura da cadeia de frio são quedas de energia, porta aberta, degelo mal executado e falha silenciosa do compressor.
+
+Imunobiológicos expostos a temperaturas fora da faixa perdem eficácia de forma irreversível \cite{who}, e a reposição de um lote pode custar, a título ilustrativo, entre R\$~8.000 e R\$~25.000, além de suspender campanhas de vacinação e expor a população a doenças imunopreveníveis. A UBS já possui Wi-Fi com fibra óptica, infraestrutura suficiente para uma solução IoT de baixo custo, com alarme local imediato e operação autônoma durante quedas de energia ou de conectividade.
+
+\section{Sensores, Atuadores e Protocolo de Comunicação}\label{sec:sensores}
+
+\subsection{Hardware: componentes e interfaces}
+
+O nó de sensoriamento é construído sobre o microcontrolador ESP32 \cite{esp32}, que integra conectividade Wi-Fi 802.11 b/g/n e processamento suficiente para executar localmente a lógica de alarme. Seu baixo custo viabiliza a replicação da solução em múltiplas unidades de saúde. A Tabela~\ref{tab:hardware} lista os componentes e as interfaces, segundo os conceitos de sensores, atuadores e barramentos vistos na disciplina \cite{aulas}.
+
+\begin{table}[htbp]
+\centering
+\caption{Componentes de hardware, grandezas medidas e interfaces}
+\label{tab:hardware}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}%
+                 >{\raggedright\arraybackslash}p{3.6cm}%
+                 >{\raggedright\arraybackslash}p{2.3cm}%
+                 >{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+\textbf{Componente} & \textbf{Grandeza medida} & \textbf{Interface} &
+\textbf{Papel no sistema} \\
+\midrule
+ESP32 DevKit v1 & --- & --- & Microcontrolador central: lê sensores, decide
+alarme, publica via MQTT \\
+\addlinespace
+SHT31-D (Sensirion) & Temperatura ($\pm$0,3\,\textdegree C) e
+umidade relativa ($\pm$2\% UR) do ar & I2C (SDA/SCL, 0x44) & Monitora ar
+ambiente externo ao refrigerador \\
+\addlinespace
+DS18B20 --- sonda à prova d'água & Temperatura interna
+($\pm$0,5\,\textdegree C) & 1-Wire (GPIO + pull-up) & Medição direta do ar
+dentro do compartimento \\
+\addlinespace
+Buzzer piezoelétrico ativo & --- & GPIO (saída) & Alarme sonoro local, sem
+dependência de rede \\
+\addlinespace
+LED vermelho + módulo relé & --- & GPIO (saída) & Sinalização visual local e
+externa de alarme \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O barramento \textbf{I2C} (dois fios, SDA e SCL) foi adotado para o SHT31 por permitir endereçar vários sensores no mesmo par de cabos; o \textbf{1-Wire} atende ao DS18B20 por ser serial de fio único, ideal para a sonda imersa no refrigerador. Os atuadores operam por \textbf{GPIO} em saída digital: o buzzer responde ao desvio térmico em menos de um segundo, garantindo alarme local independente de rede. A ligação é mostrada na Figura~\ref{fig:hardware}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.78, transform shape,
+    node distance=8mm and 14mm, font=\footnotesize,
+    mcu/.style={rectangle,draw=corA,thick,fill=corA!8,align=center,
+                rounded corners=2pt,minimum height=11mm,minimum width=20mm},
+    sens/.style={ellipse,draw=corB,thick,fill=corB!8,align=center,
+                 inner sep=2pt,minimum height=9mm},
+    atu/.style={rectangle,draw=black!70,thick,fill=corGrade!40,align=center,
+                rounded corners=2pt,minimum height=8mm},
+    fonte/.style={rectangle,draw=black!70,thick,fill=black!5,align=center,
+                  rounded corners=2pt,minimum height=8mm},
+    seta/.style={-{Latex[length=2mm]},thick,black!70,font=\scriptsize}]
+
+  \node[mcu] (esp) {ESP32\\DevKit v1};
+  \node[sens,above left=of esp] (sht) {SHT31\\temp.\ + umidade};
+  \node[sens,below left=of esp] (ds)  {DS18B20\\temp.\ interna};
+  \node[atu,above right=of esp] (buz) {Buzzer\\(alarme sonoro)};
+  \node[atu,right=of esp]       (led) {LED (alarme\\visual)};
+  \node[atu,below right=of esp] (rele){Relé (sinal.\\externa)};
+  \node[fonte,below=12mm of esp] (fonte) {Fonte 5V/2A\\+ power bank};
+
+  \draw[seta] (sht) -- node[above,sloped] {I2C (SDA/SCL)} (esp);
+  \draw[seta] (ds)  -- node[below,sloped] {1-Wire} (esp);
+  \draw[seta] (esp) -- node[above,sloped] {GPIO} (buz);
+  \draw[seta] (esp) -- node[above] {GPIO} (led);
+  \draw[seta] (esp) -- node[below,sloped] {GPIO} (rele);
+  \draw[seta] (fonte) -- node[right] {5V} (esp);
+\end{tikzpicture}
+\caption{Ligação do hardware: sensores pelo lado esquerdo (I2C e 1-Wire),
+  atuadores pelo lado direito (GPIO) e alimentação 5V com backup por power bank,
+  todos conectados ao ESP32.}
+\label{fig:hardware}
+\end{figure}
+
+\subsection{Protocolo: MQTT sobre Wi-Fi com Mosquitto e TLS}
+
+O protocolo de aplicação escolhido é o \textbf{MQTT} \cite{oasis_mqtt} sobre Wi-Fi, protegido por TLS na porta 8883. O modelo \textbf{publish/subscribe} é adequado à telemetria contínua: o ESP32 publica leituras em tópicos estruturados como URIs (ex.: \texttt{posto/geladeira01/temp\_interna}) e vários consumidores assinam de forma independente. O cabeçalho fixo de 2~bytes cabe bem no ESP32, e o broker \textbf{Eclipse Mosquitto} \cite{mosquitto} é leve o bastante para rodar em um Raspberry Pi. A QoS~1 nos tópicos de alarme garante a entrega mesmo sob instabilidade.
+
+O MQTT foi preferido às demais tecnologias vistas na disciplina \cite{aulas} por se ajustar melhor a este cenário. O \textbf{LoRaWAN} oferece alcance de quilômetros e autonomia de anos, úteis em zonas rurais sem rede, mas são excessivos aqui --- a UBS já possui Wi-Fi, e sua taxa de dados muito baixa não compensa o custo de um \textit{gateway} dedicado. O \textbf{Zigbee} exigiria um coordenador e uma malha superdimensionada para apenas um ou dois nós. O \textbf{CoAP}, embora leve, não tem modelo \textit{publish/subscribe} nativo nem broker que bufferize mensagens durante quedas de conectividade. O \textbf{Bluetooth/BLE} tem alcance curto demais para atingir o \textit{gateway} e não escala. O MQTT sobre Wi-Fi reúne, assim, o melhor equilíbrio entre custo, infraestrutura já existente e confiabilidade da entrega.
+
+\section{Arquitetura Proposta (Edge, Fog e Cloud)}\label{sec:arquitetura}
+
+A solução distribui responsabilidades em três camadas, conforme a latência exigida e a disponibilidade de conectividade em cada nível \cite{aulas}, como ilustra a Figura~\ref{fig:arquitetura}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    scale=0.72, transform shape,
+    font=\scriptsize,
+    box/.style={rectangle,draw,thick,rounded corners=2pt,align=center,
+                inner sep=3pt,minimum height=7mm,minimum width=20mm},
+    sens/.style={box,draw=corB,fill=corB!8},
+    proc/.style={box,draw=corA,fill=corA!8},
+    store/.style={box,draw=black!60,fill=corGrade!50},
+    seta/.style={-{Latex[length=2mm]},thick,black!70}]
+
+  % EDGE
+  \node[sens] (ds)    at (0,1.3)  {DS18B20\\(1-Wire)};
+  \node[sens] (sht)   at (0,0.3)  {SHT31\\(I2C)};
+  \node[proc] (esp)   at (0,-1.0) {ESP32\\lógica de alarme};
+  \node[store](alarm) at (0,-2.4) {Buzzer + LED\\alarme offline};
+
+  % FOG
+  \node[proc] (mosq)  at (4.6,0.3)  {Mosquitto\\(broker MQTT)};
+  \node[store](painel)at (4.6,-1.0) {Painel LAN\\Node-RED/Grafana};
+  \node[store](buf)   at (4.6,-2.4) {Buffer SQLite\\resiliência};
+
+  % CLOUD
+  \node[proc] (cb)    at (9.2,1.1)  {Broker cloud\\TLS + cert.};
+  \node[store](db)    at (9.2,0.0)  {InfluxDB\\histórico};
+  \node[box]  (api)   at (9.2,-1.1) {API REST/JSON};
+  \node[box]  (notif) at (9.2,-2.2) {Notificação\\SMS/push};
+  \node[sens] (resp)  at (9.2,-3.3) {Responsável\\técnico};
+
+  \draw[seta] (ds)  -- (esp);
+  \draw[seta] (sht) -- (esp);
+  \draw[seta] (esp) -- node[left]{\scriptsize fora de 2--8\,\textdegree C} (alarm);
+  \draw[seta] (esp) -- node[above,sloped]{MQTT/TLS 8883} (mosq);
+  \draw[seta] (mosq) -- (painel);
+  \draw[seta] (mosq) -- (buf);
+  \draw[seta] (mosq) -- node[above,sloped]{bridge (internet)} (cb);
+  \draw[seta] (cb) -- (db);
+  \draw[seta] (db) -- (api);
+  \draw[seta] (cb) -- (notif);
+  \draw[seta] (notif) -- (resp);
+
+  \begin{scope}[on background layer]
+    \node[draw=corA,dashed,thick,rounded corners,fill=corA!3,inner sep=5mm,
+          fit=(ds)(sht)(esp)(alarm),
+          label={[corA,font=\footnotesize\bfseries]above:EDGE}] {};
+    \node[draw=corB,dashed,thick,rounded corners,fill=corB!3,inner sep=5mm,
+          fit=(mosq)(painel)(buf),
+          label={[corB,font=\footnotesize\bfseries]above:FOG}] {};
+    \node[draw=black!55,dashed,thick,rounded corners,fill=black!3,inner sep=5mm,
+          fit=(cb)(db)(api)(notif)(resp),
+          label={[font=\footnotesize\bfseries]above:CLOUD}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Arquitetura em três camadas. No edge, o ESP32 dispara o alarme local
+  mesmo offline; no fog, o Raspberry Pi concentra o broker e o buffer; na cloud,
+  o histórico, a API e a notificação ao responsável técnico.}
+\label{fig:arquitetura}
+\end{figure}
+
+\textbf{Edge --- ESP32 (junto ao refrigerador).} Lê os sensores a cada 30~segundos e compara a sonda interna com o limiar de +2\,\textdegree C a +8\,\textdegree C; fora da faixa por 60~segundos, aciona buzzer e LED em menos de um segundo. Essa decisão crítica é tomada na borda, sem latência de rede e funcional sem Wi-Fi; um buffer em RAM guarda as leituras para reenvio ao reconectar.
+
+\textbf{Fog --- Raspberry Pi (na própria UBS).} Executa o broker Mosquitto, recebe as publicações do ESP32 e, por \textit{bridge}, repassa à nuvem quando há internet; durante quedas, enfileira as mensagens (QoS~1) e as reenvia em ordem ao reconectar. Serve ainda um painel na LAN, acessível sem depender de internet.
+
+\textbf{Cloud --- broker e banco remotos.} Concentra o armazenamento histórico, o painel remoto, uma API REST/JSON para auditoria e o serviço que dispara SMS/\textit{push} ao farmacêutico ao receber alarme. A segurança usa TLS com autenticação por certificado \cite{aulas}; não se armazenam logs que permitam correlação com pacientes, em conformidade com a LGPD \cite{lgpd}.
+
+\subsection{Pipeline de dados e comportamento offline}
+
+O dado percorre o caminho sensor $\rightarrow$ ESP32 $\rightarrow$ broker Mosquitto (fog) $\rightarrow$ nuvem $\rightarrow$ API/notificação, representado na Figura~\ref{fig:arquitetura}. O ESP32 publica em tópicos como \texttt{posto/geladeira01/temp\_interna}, \texttt{.../temp\_ambiente}, \texttt{.../alarme} (QoS~1) e \texttt{.../status}. Quando a internet cai, o buffer local do fog enfileira as mensagens e faz \textit{replay} cronológico ao reconectar, garantindo a continuidade do histórico. O comportamento do sistema diante de falhas de infraestrutura está resumido na Tabela~\ref{tab:offline}.
+
+\begin{table}[htbp]
+\centering
+\caption{Comportamento do sistema em falhas de infraestrutura}
+\label{tab:offline}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}%
+                 >{\raggedright\arraybackslash}p{8.4cm}@{}}
+\toprule
+\textbf{Evento} & \textbf{Comportamento do sistema} \\
+\midrule
+Queda do Wi-Fi da UBS & Alarme local (buzzer/LED) continua operando; ESP32
+tenta reconectar a cada 30~s; leituras retidas em RAM para reenvio \\
+\addlinespace
+Fog sem internet & Mosquitto segue recebendo do ESP32; painel LAN disponível;
+mensagens enfileiradas para \textit{replay} quando a internet voltar \\
+\addlinespace
+Queda de energia & \textit{Power bank} mantém ESP32 e Raspberry Pi por horas;
+buzzer soa de forma autônoma; \textit{replay} automático ao retornar a energia \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Impactos Sociais, Éticos, Ambientais e de Direitos Humanos}\label{sec:impactos}
+
+\textbf{Social.} A solução atende população periférica dependente do SUS: preservar a cadeia de frio reduz a perda de lotes e evita a suspensão de campanhas de vacinação, que atinge mais os mais vulneráveis. O alarme local opera sem internet, relevante onde a infraestrutura é instável, e o registro contínuo viabiliza a conformidade com a RDC ANVISA 430/2020 \cite{anvisa430} e o PNI \cite{pni}.
+
+\textbf{Ético.} O sistema monitora dados de equipamento, não de pacientes; ainda assim, não se armazenam logs que permitam correlação com prontuários, em conformidade com a LGPD \cite{lgpd}. É ferramenta de apoio à decisão, não de vigilância do trabalhador, e seus limiares de alarme devem ser ajustáveis e auditáveis. Recomenda-se implantação prioritária em UBS periféricas, para não aprofundar desigualdades.
+
+\textbf{Ambiental.} O consumo do ESP32 é negligenciável frente ao do refrigerador, e o hardware é de baixo custo e longa vida útil. O impacto mais relevante é indireto: evitar o descarte de lotes poupa insumos de fabricação energeticamente intensa e resíduos biológicos de Classe B.
+
+\textbf{Direitos Humanos.} O acesso a vacinas é direito reconhecido pela OMS \cite{who} e consagrado no art.~196 da Constituição Federal \cite{cf88}. Rupturas de cadeia de frio afetam quem tem menos mobilidade para buscar vacinação em outra unidade. A solução é tecnologia de equidade: baixo custo, interface local que dispensa smartphone ou plano de dados, e alarme sonoro, visual e por SMS --- acessível mesmo nas condições mais precárias.
+
+\section*{Aviso de Caráter Fictício}
+\addcontentsline{toc}{section}{Aviso de Caráter Fictício}
+
+A UBS Santa Luzia e todos os dados quantitativos (pessoas cadastradas, frequência de falhas, custos e valores de implantação) são \textbf{fictícios e ilustrativos}, criados para fins acadêmicos neste Desafio extensionista; não representam organização real nem medições de campo. As normas e padrões citados nas Referências são reais, mas sua aplicação a este cenário é hipotética. Qualquer implantação real exige levantamento de requisitos, validação metrológica dos sensores e aprovação dos responsáveis técnicos e sanitários.
+
+\bibliographystyle{sbc}
+{\small\bibliography{refs}}
+
+\end{document}

@@ -1,0 +1,59 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[brazilian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=flexible,
+  keepspaces=true,
+  breaklines=true,
+  tabsize=4,
+  upquote=true,
+  showstringspaces=false,
+  literate={ç}{{\c{c}}}1 {ã}{{\~a}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1
+           {ó}{{\'o}}1 {ú}{{\'u}}1 {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {õ}{{\~o}}1
+}
+
+\lstdefinestyle{saida}{basicstyle=\ttfamily\footnotesize}
+
+
+\sloppy
+
+\title{Front-end da linguagem Trilha:
+análise léxica, sintática, semântica e tradução por AST}
+
+\author{Ana Beatriz Stahl\inst{1}, Gabriela Bley Rodrigues\inst{1}, Luisa Becker dos Santos\inst{1}}
+
+\address{Curso de Ciências da Computação - Universidade do Vale do Rio dos Sinos
+  (UNISINOS)\\
+  São Leopoldo -- RS -- Brasil
+}
+
+\begin{document} 
+ 
+\maketitle
+
+\input{1_PRETEXTUAL/introducao}
+
+\input{2_DESENVOLVIMENTO/2.1.especificacao}
+\input{2_DESENVOLVIMENTO/2.2.decisoes}
+\input{2_DESENVOLVIMENTO/2.3.implementacao}
+\input{2_DESENVOLVIMENTO/2.4.testes}
+
+\input{3_POSTEXTUAL/consideracoes}
+\input{3_POSTEXTUAL/declaracao_ia}
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

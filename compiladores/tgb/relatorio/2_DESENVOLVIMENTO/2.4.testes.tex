@@ -1,0 +1,507 @@
+\section{Testes e Resultados}
+\label{sec:testes}
+
+Os testes estão na seção ``7. Programas de teste'' do notebook e são compostos por treze programas: cinco válidos e oito inválidos. Os oito exemplos iniciais foram preservados; a integração acrescentou um programa válido para observar a tabela de símbolos e a AST, além de quatro programas com erros semânticos. A seção 8 do notebook complementa esses exemplos com 32 testes automatizados, alguns deles com vários subcasos.
+
+Todos os testes seguiram o mesmo procedimento. Primeiro, o objetivo e o resultado esperado foram definidos. Em seguida, a função \texttt{executar} gravou o programa em \texttt{testes/}, exibiu o código-fonte com a numeração das linhas e executou o analisador. Por fim, a saída obtida foi comparada com a esperada. Os resultados apresentados nesta seção foram obtidos na execução integral das 22 células de código do notebook no Google Colab, em 5 de novembro de 2026. Para evitar repetição, as saídas mais extensas são apresentadas em trechos; a saída completa permanece no notebook.
+
+\subsection{Resumo}
+
+A Tabela~\ref{tab:testes} resume os resultados. As colunas L, S e M indicam, respectivamente, a quantidade de erros léxicos, sintáticos e semânticos. Os programas válidos retornam código \texttt{0}, imprimem a tabela de símbolos e a AST tipada. Os inválidos retornam \texttt{1} e não emitem tradução. Quando há erro léxico ou sintático, a análise semântica não é executada; portanto, o zero na coluna M desses casos não representa uma validação semântica do programa.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Resultados dos treze programas comentados do notebook.}
+\label{tab:testes}
+\begin{tabularx}{\textwidth}{@{}l l X c c c c@{}}
+\toprule
+\textbf{Teste} & \textbf{Notebook} & \textbf{Foco} & \textbf{L} & \textbf{S} & \textbf{M} & \textbf{Saída} \\
+\midrule
+T1 & 7.1 & Construções obrigatórias & 0 & 0 & 0 & 0 \\
+T2 & 7.2 & Expressões e associatividade & 0 & 0 & 0 & 0 \\
+T3 & 7.3 & Relacionais e condicionais & 0 & 0 & 0 & 0 \\
+T4 & 7.4 & Seleção múltipla & 0 & 0 & 0 & 0 \\
+T5 & 7.5 & Ponto e vírgula ausente & 0 & 1 & 0 & 1 \\
+T6 & 7.6 & Erros de estrutura & 0 & 4 & 0 & 1 \\
+T7 & 7.7 & Identificadores e caractere inválidos & 3 & 1 & 0 & 1 \\
+T8 & 7.8 & Seleção malformada & 0 & 2 & 0 & 1 \\
+T9 & 7.9 & Tipos, promoção e AST & 0 & 0 & 0 & 0 \\
+T10 & 7.10 & Uso antes da declaração & 0 & 0 & 1 & 1 \\
+T11 & 7.11 & Redeclaração & 0 & 0 & 1 & 1 \\
+T12 & 7.12 & Atribuição incompatível & 0 & 0 & 1 & 1 \\
+T13 & 7.13 & Seletor e rótulo de caso & 0 & 0 & 2 & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Programas válidos}
+
+\subsubsection{T1: todas as construções obrigatórias}
+
+Programa \texttt{v1\_completo.tri}, subseção 7.1 do notebook.
+
+\textbf{Objetivo:} verificar declarações em lista, atribuições com precedência, condicional com alternativa e seleção com caso múltiplo e caso padrão.
+
+\begin{lstlisting}
+// Todas as construcoes obrigatorias
+int limite, faixa;
+float media;
+
+limite = 10 + 5 * 2;
+faixa = 2;
+
+if (limite > 20) {
+    media = limite / 2;
+} else {
+    media = 0.0;
+}
+
+switch (faixa) {
+    case 1: limite = limite + 1; break;
+    case 2, 3: limite = limite - 1; break;
+    default: limite = 0;
+}
+\end{lstlisting}
+
+\textbf{Resultado esperado:} programa válido, código de saída \texttt{0}, tabela com \texttt{limite} e \texttt{faixa} do tipo \texttt{int} e \texttt{media} do tipo \texttt{float}, além da AST das construções.
+
+\textbf{Saída obtida (trechos):}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Resultado: programa valido.
+
+[Trilha] Tabela de simbolos:
+IDENTIFICADOR            TIPO     LINHA DA DECLARACAO
+limite                   int      2
+faixa                    int      2
+media                    float    3
+
+  ATRIBUICAO [linha 5]
+    ID limite : int [linha 5]
+    BINARIO + : int [linha 5]
+      INT 10 : int [linha 5]
+      BINARIO * : int [linha 5]
+        INT 5 : int [linha 5]
+        INT 2 : int [linha 5]
+
+Codigo de saida: 0
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. A presença da multiplicação dentro da soma confirma a precedência. Na atribuição a \texttt{media}, a AST mantém uma divisão inteira e acrescenta a conversão de seu resultado para \texttt{float}; o tipo do destino não altera a divisão já formada. A árvore também contém os ramos do condicional e os casos da seleção, sem executar nenhum deles.
+
+\subsubsection{T2: expressões aritméticas}
+
+Programa \texttt{v2\_expressoes.tri}, subseção 7.2 do notebook.
+
+\textbf{Objetivo:} verificar parênteses, menos unário, associatividade à esquerda e combinação de operandos inteiros e fracionários.
+
+\begin{lstlisting}
+int a, b, c;
+float x;
+a = 1; b = 2; c = 3;
+x = (a + b) * c - a / b;
+x = -a + -(b * c);
+a = a - b - c;
+x = 3.75 / 2.0 * 4;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} programa válido e código de saída \texttt{0}. A subtração \texttt{a - b - c} deve agrupar \texttt{a - b} antes da segunda subtração; expressões inteiras atribuídas a \texttt{x} devem receber promoção.
+
+\textbf{Saída obtida (trechos):}
+
+\begin{lstlisting}[style=saida]
+  ATRIBUICAO [linha 6]
+    ID a : int [linha 6]
+    BINARIO - : int [linha 6]
+      BINARIO - : int [linha 6]
+        ID a : int [linha 6]
+        ID b : int [linha 6]
+      ID c : int [linha 6]
+
+Codigo de saida: 0
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O trecho mostra a associatividade à esquerda: a subtração externa tem outra subtração como filho esquerdo. As demais atribuições preservam o agrupamento dos parênteses e o menos unário. Na última linha, o literal inteiro \texttt{4} é promovido para participar da multiplicação de tipo \texttt{float}.
+
+\subsubsection{T3: relacionais e condicionais}
+
+Programa \texttt{v3\_relacionais.tri}, subseção 7.3 do notebook.
+
+\textbf{Objetivo:} verificar os seis operadores relacionais, o encadeamento de \texttt{else if}, um condicional aninhado e um bloco alternativo vazio.
+
+\begin{lstlisting}
+int a, b;
+a = 1; b = 2;
+if (a == b) { a = 1; }
+if (a != b) { a = 2; } else { }
+if (a > b) { a = 3; } else if (a < b) { a = 4; } else if (a >= b) { a = 5; } else { a = 6; }
+if (a <= b + 1) {
+    if (a > 0) { b = 0; }
+}
+\end{lstlisting}
+
+\textbf{Resultado esperado:} programa válido e código de saída \texttt{0}. As comparações devem aparecer como nós relacionais do tipo interno \texttt{bool}, e cada alternativa deve permanecer ligada ao condicional correspondente.
+
+\textbf{Saída obtida (trechos):}
+
+\begin{lstlisting}[style=saida]
+    SENAO
+      BLOCO [linha 4]
+        VAZIO
+
+Codigo de saida: 0
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O trecho do bloco vazio distingue um \texttt{else \{\}} da ausência de alternativa. O encadeamento da linha 5 aparece como novos nós \texttt{IF} dentro dos ramos \texttt{SENAO}; o condicional da linha 7 permanece dentro do bloco da linha 6. Não há avaliação das condições nesta etapa.
+
+\subsubsection{T4: seleção múltipla}
+
+Programa \texttt{v4\_switch.tri}, subseção 7.4 do notebook.
+
+\textbf{Objetivo:} verificar casos empilhados, vários valores em um caso, continuidade sem \texttt{break} e seletor formado por uma expressão.
+
+\begin{lstlisting}
+int op, r;
+op = 2;
+switch (op) {
+    case 1:
+    case 2: r = 10;
+    case 3, 4, 5: r = r + 1; break;
+}
+switch (op * 2) {
+    case 1: r = 0; break;
+    default: r = 1; break;
+}
+\end{lstlisting}
+
+\textbf{Resultado esperado:} programa válido e código de saída \texttt{0}. A árvore deve preservar a ordem dos casos, a ausência de encerramento nos dois primeiros e o \texttt{default} da segunda seleção.
+
+\textbf{Saída obtida (trechos):}
+
+\begin{lstlisting}[style=saida]
+      CASE [linha 4]
+        VALORES
+          INT 1 : int [linha 4]
+        COMANDOS
+        CONTINUA_NO_PROXIMO_CASO (ou sai se ultimo)
+      CASE [linha 5]
+        VALORES
+          INT 2 : int [linha 5]
+        COMANDOS
+          ATRIBUICAO [linha 5]
+            ID r : int [linha 5]
+            INT 10 : int [linha 5]
+        CONTINUA_NO_PROXIMO_CASO (ou sai se ultimo)
+
+Codigo de saida: 0
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O primeiro caso não possui comandos, e os dois primeiros não possuem \texttt{break}; a árvore registra a continuidade para o caso seguinte. Os valores \texttt{3}, \texttt{4} e \texttt{5} pertencem a um único caso. O uso de \texttt{r} é permitido porque existe uma declaração; a análise não determina se houve inicialização em todos os caminhos possíveis.
+
+\subsection{Programas inválidos: análise léxica e sintática}
+
+\subsubsection{T5: ponto e vírgula ausente}
+
+Programa \texttt{i1\_falta\_pv.tri}, subseção 7.5 do notebook.
+
+\textbf{Objetivo:} verificar o diagnóstico e a indicação da linha quando falta o ponto e vírgula ao final de uma atribuição.
+
+\begin{lstlisting}
+int a, b;
+a = 1
+b = 2;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} um erro sintático na linha 3, com dica sobre a falta de \texttt{;} no fim da linha 2; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro sintatico na linha 3: 'b' inesperado; esperado '+' ou '-' ou '*' ou '/' ou ';'.
+        Dica: verifique se falta ';' no fim da linha 2.
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 1 erro(s) sintatico(s), 0 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. A falta do delimitador só é percebida quando o parser encontra \texttt{b}, na linha 3. A dica conserva a referência à linha 2, onde o comando deveria terminar. A entrada não chega à verificação semântica.
+
+\subsubsection{T6: erros de estrutura}
+\label{sec:testes-estrutura}
+
+Programa \texttt{i2\_estrutura.tri}, subseção 7.6 do notebook.
+
+\textbf{Objetivo:} verificar quatro erros independentes de estrutura e a recuperação após cada ocorrência.
+
+\begin{lstlisting}
+double z;
+int a b;
+if a > b { a = 1; }
+a = (b + 1;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} quatro erros sintáticos, um em cada linha, sem erros léxicos; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro sintatico na linha 1: 'z' inesperado; esperado '='.
+[Trilha] Erro sintatico na linha 2: 'b' inesperado; esperado ',' ou ';'.
+[Trilha] Erro sintatico na linha 3: 'a' inesperado; esperado '('.
+[Trilha] Erro sintatico na linha 4: ';' inesperado; esperado '+' ou '-' ou '*' ou '/' ou ')'.
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 4 erro(s) sintatico(s), 0 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O identificador \texttt{double} inicia uma possível atribuição, por isso o parser espera \texttt{=}, e não outro identificador. Os demais diagnósticos indicam a vírgula, o parêntese de abertura e o parêntese de fechamento ausentes. A recuperação permite identificar os quatro problemas na mesma execução.
+
+\subsubsection{T7: erros léxicos}
+
+Programa \texttt{i3\_lexico.tri}, subseção 7.7 do notebook.
+
+\textbf{Objetivo:} verificar um identificador iniciado por dígito, um identificador acentuado e um caractere inválido em uma expressão.
+
+\begin{lstlisting}
+int 2contador, ação;
+float x;
+x = 3.5 $ 2;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} três erros léxicos, sendo dois na linha 1 e um na linha 3, além de um erro sintático na linha 3; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro lexico na linha 1: identificador nao pode comecar com digito '2contador'.
+[Trilha] Erro lexico na linha 1: caractere nao ASCII (acentuado) no lexema 'ação'.
+[Trilha] Erro lexico na linha 3: caractere invalido '$'.
+[Trilha] Erro sintatico na linha 3: '2' inesperado; esperado '+' ou '-' ou '*' ou '/' ou ';'.
+
+[Trilha] Resultado: programa invalido (3 erro(s) lexico(s), 1 erro(s) sintatico(s), 0 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. Diferentemente do GA, os dois identificadores inválidos geram um diagnóstico por lexema. Ao descartar \texttt{\$}, o léxico deixa dois números consecutivos na expressão; o segundo passa a ser inesperado para o sintático. Os erros já encontrados impedem a emissão da tabela e da tradução.
+
+\subsubsection{T8: seleção malformada}
+
+Programa \texttt{i4\_switch\_eof.tri}, subseção 7.8 do notebook.
+
+\textbf{Objetivo:} verificar um valor fracionário em \texttt{case}, a ausência de dois-pontos depois de \texttt{default} e o comportamento da recuperação no fim do arquivo.
+
+\begin{lstlisting}
+int a;
+switch (a) {
+    case 1.5: a = 1; break;
+    default a = 0;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} dois erros sintáticos, nas linhas 3 e 4, conforme a recuperação implementada; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro sintatico na linha 3: '1.5' inesperado; esperado literal inteiro.
+[Trilha] Erro sintatico na linha 4: 'a' inesperado; esperado ':'.
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 2 erro(s) sintatico(s), 0 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O primeiro diagnóstico exige um literal inteiro; o segundo aponta os dois-pontos ausentes. A chave de fechamento também está ausente, mas não gera um terceiro diagnóstico depois da recuperação que descarta a seleção. O programa continua sendo rejeitado, e essa limitação é registrada na Seção~\ref{sec:limites}.
+
+\subsection{Verificação semântica e tradução}
+
+\subsubsection{T9: verificação semântica e tradução}
+
+Programa \texttt{v5\_semantica\_ast.tri}, subseção 7.9 do notebook.
+
+\textbf{Objetivo:} verificar a tabela de símbolos, a precedência na AST e a promoção de um identificador inteiro em uma expressão fracionária.
+
+\begin{lstlisting}
+int a;
+float x;
+a = 10 + 5 * 2;
+x = a + 0.5;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} programa válido, código de saída \texttt{0}, tabela com \texttt{a: int} e \texttt{x: float}. A multiplicação deve ser filha da soma na linha 3, e o uso de \texttt{a} deve receber conversão para \texttt{float} na linha 4.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Resultado: programa valido.
+
+[Trilha] Tabela de simbolos:
+IDENTIFICADOR            TIPO     LINHA DA DECLARACAO
+a                        int      1
+x                        float    2
+
+[Trilha] AST tipada:
+PROGRAMA
+  DECLARACAO int [linha 1]
+    ID a : int [linha 1]
+  DECLARACAO float [linha 2]
+    ID x : float [linha 2]
+  ATRIBUICAO [linha 3]
+    ID a : int [linha 3]
+    BINARIO + : int [linha 3]
+      INT 10 : int [linha 3]
+      BINARIO * : int [linha 3]
+        INT 5 : int [linha 3]
+        INT 2 : int [linha 3]
+  ATRIBUICAO [linha 4]
+    ID x : float [linha 4]
+    BINARIO + : float [linha 4]
+      CONVERSAO int -> float [linha 4]
+        ID a : int [linha 4]
+      FLOAT 0.5 : float [linha 4]
+
+Codigo de saida: 0
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. A tabela vincula cada nome ao tipo e à linha da declaração. Na árvore, a posição da multiplicação demonstra a precedência, enquanto o nó \texttt{CONVERSAO int -> float} torna explícita a promoção exigida pela soma com \texttt{0.5}. A saída é uma representação intermediária: nenhum valor final das variáveis é calculado.
+
+\subsubsection{T10: uso antes da declaração}
+
+Programa \texttt{s1\_uso\_antes\_declaracao.tri}, subseção 7.10 do notebook.
+
+\textbf{Objetivo:} verificar se uma declaração posterior deixa de validar um uso anterior do mesmo identificador.
+
+\begin{lstlisting}
+int resultado;
+resultado = valor + 1;
+int valor;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} um erro semântico na linha 2, informando que \texttt{valor} não foi declarado antes do uso; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro semantico na linha 2: variavel 'valor' nao declarada antes do uso.
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 0 erro(s) sintatico(s), 1 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. A análise percorre os itens na ordem textual: na linha 2, a tabela ainda não contém \texttt{valor}. A declaração da linha 3 não corrige esse uso anterior. Isso diferencia a implementação de uma estratégia que registrasse antecipadamente todos os nomes.
+
+\subsubsection{T11: redeclaração}
+
+Programa \texttt{s2\_redeclaracao.tri}, subseção 7.11 do notebook.
+
+\textbf{Objetivo:} verificar a rejeição de um nome já declarado, mesmo quando a segunda declaração usa outro tipo.
+
+\begin{lstlisting}
+int contador;
+float contador;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} um erro semântico na linha 2, com referência à declaração original da linha 1; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro semantico na linha 2: redeclaracao de 'contador' (ja declarada na linha 1 como int).
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 0 erro(s) sintatico(s), 1 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. A segunda declaração é rejeitada, e a entrada original continua associada ao tipo \texttt{int}. O diagnóstico apresenta as duas linhas, permitindo localizar tanto a ocorrência inválida quanto a declaração que já ocupava o nome.
+
+\subsubsection{T12: atribuição incompatível}
+
+Programa \texttt{s3\_atribuicao\_incompativel.tri}, subseção 7.12 do notebook.
+
+\textbf{Objetivo:} verificar a rejeição de uma expressão \texttt{float} atribuída a uma variável \texttt{int}.
+
+\begin{lstlisting}
+int quantidade;
+float media;
+media = 2.5;
+quantidade = media;
+\end{lstlisting}
+
+\textbf{Resultado esperado:} um erro semântico na linha 4. A atribuição anterior a \texttt{media} deve ser aceita; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro semantico na linha 4: atribuicao incompativel: 'quantidade' e int, mas a expressao e float.
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 0 erro(s) sintatico(s), 1 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. O tipo da expressão é obtido pela consulta de \texttt{media} à tabela, e a atribuição exigiria uma conversão de \texttt{float} para \texttt{int}, não permitida. A regra depende do tipo da expressão, e não de o valor possuir ou não uma parte fracionária.
+
+\subsubsection{T13: semântica da seleção múltipla}
+
+Programa \texttt{s4\_switch\_semantico.tri}, subseção 7.13 do notebook.
+
+\textbf{Objetivo:} verificar a exigência de seletor inteiro e a rejeição de valores repetidos dentro do mesmo \texttt{switch}.
+
+\begin{lstlisting}
+float seletor;
+switch (seletor) {
+    case 1, 1: break;
+}
+\end{lstlisting}
+
+\textbf{Resultado esperado:} dois erros semânticos: seletor incompatível na linha 2 e rótulo repetido na linha 3; código de saída \texttt{1} e nenhuma AST.
+
+\textbf{Saída obtida:}
+
+\begin{lstlisting}[style=saida]
+[Trilha] Erro semantico na linha 2: switch exige expressao int; recebeu float.
+[Trilha] Erro semantico na linha 3: valor de case 1 repetido (primeiro na linha 3).
+
+[Trilha] Resultado: programa invalido (0 erro(s) lexico(s), 0 erro(s) sintatico(s), 2 erro(s) semantico(s)).
+[Trilha] Traducao nao emitida devido aos erros.
+
+Codigo de saida: 1
+\end{lstlisting}
+
+\textbf{Análise:} o resultado obtido é igual ao esperado. Os dois erros são independentes e ambos são reportados. A verificação de rótulos compara os valores dentro de uma seleção; o mesmo valor pode ser reutilizado em outro \texttt{switch}, caso também coberto pela suíte automatizada.
+
+
+\subsection{Checagem automática da integração}
+
+A seção 8 do notebook grava e executa \texttt{testes/testar\_pessoa2.py}, usando o módulo \texttt{unittest} do Python. Os 32 métodos de teste chamam o executável real, comparam o código de saída e verificam trechos que devem aparecer ou estar ausentes. Parte dos métodos contém subcasos, e um deles reaplica os oito programas originais. Assim, os treze exemplos comentados e os 32 testes automatizados são duas formas complementares de verificação, com cobertura parcialmente sobreposta.
+
+A suíte cobre declaração antes do uso, redeclaração na mesma lista e em linhas distintas, promoção numérica, rejeição de atribuições incompatíveis, linhas de construções distribuídas pelo arquivo, precedência, associatividade, condicionais e seleções aninhadas. Também verifica que uma entrada inválida não produz AST, que erros independentes continuam sendo reportados e que um identificador inválido não gera incompatibilidades de tipo em cascata. Os casos de limite incluem literais fora do intervalo, nomes longos, muitas instruções no mesmo nível, profundidade excessiva e quebras de linha do Windows.
+
+A execução no Google Colab terminou com o seguinte resultado:
+
+\begin{lstlisting}[style=saida]
+Ran 32 tests in 0.084s
+
+OK
+\end{lstlisting}
+
+
+\subsection{Análise dos resultados}
+
+Os treze programas comentados produziram os resultados esperados, e os 32 testes automatizados foram aprovados. As 22 células de código terminaram sem falhas de execução no Colab. Nos exemplos inválidos, o código \texttt{1} do analisador é o resultado esperado do teste, não uma falha do notebook.
+
+Os resultados mostram a separação entre as fases. Em T6, os lexemas são reconhecidos, mas sua ordem viola a gramática. Em T10 a T13, as construções passam pelas análises léxica e sintática, mas violam regras de declaração ou de tipos. Em T9, a entrada passa pelas três verificações e produz uma AST que explicita tanto o agrupamento das operações quanto as conversões. A preservação dos oito exemplos iniciais e sua reexecução automática fornecem evidência de que a integração semântica manteve o comportamento esperado da parte léxica e sintática nos casos avaliados.
+
+Esses resultados não demonstram a correção de toda entrada possível. A solução permanece limitada à linguagem especificada e à representação intermediária, sem executar o programa. A ausência de análise de inicialização, de checagem de divisão por zero e de overflow das operações, além das limitações de recuperação e de profundidade descritas na Seção~\ref{sec:limites}, deve ser considerada ao interpretar uma entrada classificada como válida.

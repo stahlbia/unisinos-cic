@@ -1,0 +1,126 @@
+\section{Especificação da linguagem}
+
+A linguagem desenvolvida, provisoriamente chamada \textbf{Trilha}, é a continuação da linguagem de declarações do TGA. A produção de declaração do primeiro trabalho foi mantida sem alteração e, sobre ela, foram acrescentadas atribuições, expressões aritméticas, condições com os seis operadores relacionais, comando condicional e comando de seleção múltipla.
+
+As palavras reservadas são escritas em inglês e em letras minúsculas, seguindo o estilo da linguagem C já adotado no TGA. A linguagem \textbf{distingue maiúsculas de minúsculas}: \texttt{int} é palavra reservada, enquanto \texttt{Int} e \texttt{INT} são identificadores. O ponto e vírgula encerra comandos e declarações, as chaves delimitam blocos e comentários de linha começam com \texttt{//}. A Tabela~\ref{tab:reservadas}
+relaciona as palavras reservadas e a construção a que cada uma pertence.
+
+\begin{table}[ht]
+\centering
+\caption{Palavras reservadas da linguagem Trilha.}
+\label{tab:reservadas}
+\begin{tabular}{lll}
+\toprule
+\textbf{Palavra} & \textbf{Token} & \textbf{Função} \\
+\midrule
+\texttt{int}     & \texttt{TIPO} (valor \texttt{TIPO\_INT})   & Tipo numérico inteiro \\
+\texttt{float}   & \texttt{TIPO} (valor \texttt{TIPO\_FLOAT}) & Tipo numérico fracionário \\
+\texttt{if}      & \texttt{IF}      & Comando condicional \\
+\texttt{else}    & \texttt{ELSE}    & Bloco alternativo \\
+\texttt{switch}  & \texttt{SWITCH}  & Seleção múltipla \\
+\texttt{case}    & \texttt{CASE}    & Caso da seleção \\
+\texttt{break}   & \texttt{BREAK}   & Encerramento de caso \\
+\texttt{default} & \texttt{DEFAULT} & Caso padrão \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os dois tipos compartilham o token \texttt{TIPO}, como no TGA. O tipo concreto é transportado como valor semântico do token, o que preserva a produção de declaração original e entrega o tipo diretamente às ações semânticas. Em relação ao TGA, \texttt{char} deixou de ser palavra reservada: o enunciado exige apenas um tipo inteiro e um fracionário, e a linguagem não possui literais de caractere, de modo que um tipo \texttt{char} não teria valores que lhe pudessem ser atribuídos.
+
+O programa a seguir utiliza todas as construções obrigatórias:
+
+\begin{verbatim}
+int limite, faixa;
+float media;
+
+limite = 10 + 5 * 2;
+faixa = 2;
+
+if (limite > 20) {
+    media = limite / 2;
+} else {
+    media = 0.0;
+}
+
+switch (faixa) {
+    case 1: limite = limite + 1; break;
+    case 2, 3: limite = limite - 1; break;
+    default: limite = 0;
+}
+\end{verbatim}
+
+\subsection{Tokens e expressões regulares}
+
+A Tabela~\ref{tab:tokens} apresenta os tokens que carregam valor e as categorias descartadas. Os demais tokens são os operadores e delimitadores, reconhecidos pelo próprio lexema: \texttt{==}, \texttt{!=}, \texttt{>}, \texttt{<}, \texttt{>=},
+\texttt{<=}, \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}, \texttt{=}, \texttt{,},
+\texttt{;}, \texttt{:}, \texttt{(}, \texttt{)}, \texttt{\{} e \texttt{\}}.
+
+\begin{table}[ht]
+\centering
+\caption{Tokens com valor semântico e categorias ignoradas.}
+\label{tab:tokens}
+\begin{tabular}{lll}
+\toprule
+\textbf{Token} & \textbf{Expressão regular} & \textbf{Valor semântico} \\
+\midrule
+\texttt{ID}        & \texttt{[a-zA-Z\_][a-zA-Z0-9\_]*} & cópia do lexema \\
+\texttt{NUM\_INT}   & \texttt{[0-9]+}                   & valor inteiro \\
+\texttt{NUM\_FLOAT} & \texttt{[0-9]+"."[0-9]+}          & valor fracionário \\
+\textit{espaço}    & \texttt{[ \textbackslash t\textbackslash r\textbackslash n]+} & descartado \\
+\textit{comentário} & \texttt{"//".*}                  & descartado \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A expressão de \texttt{ID} é a mesma do TGA. Na expressão de \texttt{NUM\_FLOAT}, o ponto aparece entre aspas para representar o caractere literal: sem o escape, \texttt{[0-9]+.[0-9]+} aceitaria cadeias como \texttt{3x5}. A expressão exige dígitos dos dois lados do ponto, portanto \texttt{3.} e \texttt{.5} não são literais válidos. O caractere \texttt{\textbackslash r} foi incluído no espaço em branco, o que corrige a
+limitação registrada no TGA para arquivos salvos com quebras de linha do Windows.
+
+\subsection{Gramática}
+
+A gramática é apresentada a seguir em BNF, na mesma forma em que foi escrita no Bison, sem as ações e sem as regras de recuperação de erro, discutidas na
+Seção~\ref{sec:erros-sintaticos}. Os terminais aparecem com o nome do token ou com o próprio lexema entre aspas simples.
+
+\begin{lstlisting}
+<programa>      ::= <itens>
+<itens>         ::= <item> | <itens> <item>
+<item>          ::= <declaracao> | <comando>
+
+<declaracao>    ::= TIPO <lista_ids> ';'
+<lista_ids>     ::= ID | <lista_ids> ',' ID
+
+<comandos>      ::= vazio | <comandos> <comando>
+<comando>       ::= <atribuicao> | <condicional> | <selecao>
+<atribuicao>    ::= ID '=' <expressao> ';'
+<bloco>         ::= '{' <comandos> '}'
+
+<condicional>   ::= IF '(' <condicao> ')' <bloco> <senao>
+<senao>         ::= vazio | ELSE <bloco> | ELSE <condicional>
+<condicao>      ::= <expressao> <op_relacional> <expressao>
+<op_relacional> ::= '==' | '!=' | '>' | '<' | '>=' | '<='
+
+<selecao>       ::= SWITCH '(' <expressao> ')'
+                    '{' <casos> <padrao> '}'
+<casos>         ::= <caso> | <casos> <caso>
+<caso>          ::= CASE <lista_valores> ':'
+                    <comandos> <encerramento>
+<lista_valores> ::= NUM_INT | <lista_valores> ',' NUM_INT
+<encerramento>  ::= vazio | BREAK ';'
+<padrao>        ::= vazio
+                  | DEFAULT ':' <comandos> <encerramento>
+
+<expressao>     ::= <expressao> '+' <expressao>
+                  | <expressao> '-' <expressao>
+                  | <expressao> '*' <expressao>
+                  | <expressao> '/' <expressao>
+                  | '-' <expressao>
+                  | '(' <expressao> ')'
+                  | ID | NUM_INT | NUM_FLOAT
+\end{lstlisting}
+
+A produção de \texttt{expressao} é ambígua de propósito. A ambiguidade é resolvida pelas declarações de precedência do Bison, da menor para a maior:
+
+\begin{verbatim}
+%left       MAIS MENOS        /* + -        */
+%left       VEZES DIVIDIDO    /* * /        */
+%precedence UMINUS            /* - unário   */
+\end{verbatim}

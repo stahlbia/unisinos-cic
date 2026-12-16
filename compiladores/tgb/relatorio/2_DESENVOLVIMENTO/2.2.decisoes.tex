@@ -1,0 +1,71 @@
+\section{Decisões de projeto}
+
+\subsection{Precedência e associatividade}
+
+As expressões foram escritas com uma única produção ambígua, desambiguada pelas declarações \texttt{\%left} e \texttt{\%precedence}~\cite{bison}. No Bison, uma linha de precedência declarada depois tem prioridade maior; por isso \texttt{10 + 5 * 2} é agrupado como \texttt{10 + (5 * 2)}. A declaração \texttt{\%left} define associatividade à esquerda, e assim \texttt{a - b - c} e \texttt{a / b / c} são agrupados como \texttt{(a - b) - c} e \texttt{(a / b) / c}, que são os resultados aritméticos corretos.
+
+O menos unário usa o mesmo token do menos binário. A regra \texttt{'-' expressao} recebe a precedência do símbolo fictício \texttt{UMINUS} por meio
+de \texttt{\%prec UMINUS}, de modo que \mbox{\texttt{-a * b}} é agrupado como \mbox{\texttt{(-a) * b}}. Foi usada a declaração \texttt{\%precedence}, e não \texttt{\%left} ou \texttt{\%right}, porque um operador prefixo não tem associatividade a definir.
+
+A alternativa seria a gramática estratificada em \texttt{expressao}, \texttt{termo} e \texttt{fator}. As duas formas descrevem a mesma linguagem, mas a escolhida é mais curta e reúne em um único ponto do arquivo a tabela de precedência que o enunciado pede para justificar.
+
+\subsection{Condicional e o problema do \textit{else} pendente}
+
+Os blocos do \texttt{if} e do \texttt{else} exigem chaves. Com isso, todo \texttt{else} aparece imediatamente depois do \texttt{\}} que fecha um bloco específico, e a ambiguidade clássica do trecho abaixo, em que não se sabe a qual \texttt{if} o \texttt{else} pertence, não pode ocorrer:
+
+\begin{verbatim}
+if (a) if (b) x = 1; else x = 2;
+\end{verbatim}
+
+A alternativa seria aceitar comandos sem chaves e deixar o Bison resolver o conflito pela regra padrão, que associa o \texttt{else} ao \texttt{if} mais próximo. Optou-se por eliminar o conflito na própria gramática.
+
+Para manter o encadeamento sem exigir um novo nível de chaves, a produção \texttt{senao} aceita \texttt{ELSE condicional}, além de \texttt{ELSE bloco}. Dessa forma, o trecho a seguir é válido:
+
+\begin{verbatim}
+if (a > b) { ... } else if (a < b) { ... } else { ... }
+\end{verbatim}
+
+\subsection{Condições}
+
+A condição é uma única comparação entre duas expressões e só aparece no cabeçalho do \texttt{if}. Por construção, os operadores relacionais não são associativos: \texttt{a < b < c} é rejeitado sem a necessidade de \texttt{\%nonassoc}. Como relacionais e aritméticos estão em níveis diferentes da gramática, \texttt{a + 1 > b * 2} compara \texttt{(a + 1)} com \texttt{(b * 2)} sem gerar conflitos. Operadores lógicos não são exigidos pelo enunciado e não fazem parte da linguagem.
+
+\subsection{Seleção múltipla}
+
+Um caso pode ter vários valores, separados por vírgula (\texttt{case 2, 3:}), ou vários casos podem ser empilhados (\texttt{case 1: case 2: ...}), já que a lista de comandos de um caso pode ser vazia. O encerramento com \texttt{break;} é opcional: na ausência dele, a execução continua no caso seguinte, como em C. O caso padrão é opcional e, quando existe, é sempre o último. Fixar essa posição evita conflitos entre as produções \texttt{casos} e
+\texttt{padrao}. Os valores de caso são literais inteiros, o que garante que sejam constantes conhecidas em tempo de compilação. O comando \texttt{break} só é aceito no fim de um caso; fora de um \texttt{switch}, ele é um erro sintático.
+
+\subsection{Declarações e escopo}
+
+As declarações só podem aparecer no nível do programa, nunca dentro de blocos. Elas podem se intercalar com comandos, mas existe um único escopo global. Com isso, a regra de que uma variável deve ser declarada antes do uso depende apenas da ordem no texto, o que simplifica a tabela de símbolos da análise semântica.
+
+\subsection{Recursão e fatoração}
+
+Todas as listas da gramática (\texttt{itens}, \texttt{lista\_ids}, \texttt{comandos}, \texttt{casos} e \texttt{lista\_valores}) usam recursão à esquerda. Essa é a forma recomendada para analisadores ascendentes, porque cada elemento é reduzido assim que é lido e a pilha não cresce com o tamanho da lista~\cite{bison}. A eliminação da recursão à esquerda, discutida no TGA, só seria necessária em um analisador descendente. Prefixos comuns, como em \texttt{ELSE bloco} e \texttt{ELSE condicional}, também não precisam de fatoração: o analisador LALR(1) adia a decisão até o token que distingue as
+alternativas.
+
+\subsection{Conflitos}
+
+O Bison gera o analisador sem conflitos: não há nenhum conflito do tipo
+\textit{shift}/\textit{reduce} nem do tipo \textit{reduce}/\textit{reduce}. O resultado se mantém com a opção \texttt{-Wcounterexamples}, que exibe exemplos de entradas para cada conflito encontrado. A Tabela~\ref{tab:conflitos} resume como cada fonte potencial de conflito foi tratada.
+
+\begin{table}[ht]
+\centering
+\caption{Fontes potenciais de conflito e tratamento adotado.}
+\label{tab:conflitos}
+\begin{tabular}{p{0.42\textwidth}p{0.48\textwidth}}
+\toprule
+\textbf{Fonte} & \textbf{Tratamento} \\
+\midrule
+Precedência e associatividade de \texttt{+ - * /} & Resolvida por \texttt{\%left} \\
+Menos unário e menos binário & \texttt{\%precedence} e \texttt{\%prec UMINUS} \\
+\textit{Else} pendente & Eliminado com chaves obrigatórias \\
+Encadeamento de relacionais & Impossível: a condição tem uma única comparação \\
+\texttt{casos} e \texttt{padrao} & Caso padrão fixado como o último \\
+Regras de recuperação com \texttt{error} & Verificadas: não introduzem conflitos \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A ausência de conflitos no relatório do Bison não significa que a gramática de
+expressões seja livre de ambiguidade. Para medir o efeito das declarações de
+precedência, o analisador foi gerado também sem elas: nesse caso, o Bison acusa \textbf{20 conflitos shift/reduce}, sendo 16 entre os quatro operadores binários e 4 entre o menos unário e os operadores binários. As declarações \texttt{\%left} e \texttt{\%precedence} resolvem exatamente esses conflitos, de forma explícita e documentada, e por isso eles não são reportados.
